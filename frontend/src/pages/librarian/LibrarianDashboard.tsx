@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
 import { searchBooks } from '../../api/books'
 import { overdueBorrows, listReservations } from '../../api/borrow'
+import { listUsers } from '../../api/catalog'
 import { PageHeader } from '../../components/PageHeader'
 import { StatusBadge } from '../../components/StatusBadge'
 
@@ -15,6 +16,7 @@ export function LibrarianDashboard() {
     queryKey: ['reservations-all'],
     queryFn: () => listReservations(),
   })
+  const users = useQuery({ queryKey: ['users'], queryFn: () => listUsers() })
 
   const waiting = reservations.data?.filter((r) => r.status === 'WAITING' || r.status === 'READY') ?? []
 
@@ -33,10 +35,11 @@ export function LibrarianDashboard() {
         }
       />
 
-      <div className="grid gap-4 sm:grid-cols-3 animate-fade-up">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4 animate-fade-up">
         <Stat label="Catalog titles" value={books.data?.totalElements ?? 0} to="/librarian/books" />
         <Stat label="Active holds" value={waiting.length} to="/librarian/reservations" />
         <Stat label="Overdue loans" value={overdue.data?.length ?? 0} to="/librarian/overdue" />
+        <Stat label="Registered users" value={users.data?.length ?? 0} to="/librarian/users" />
       </div>
 
       <section className="mt-8">

@@ -59,13 +59,18 @@ export async function getCopies(titleId: number): Promise<BookCopy[]> {
 
 export async function createCopy(
   titleId: number,
-  payload: { shelfId?: number | null; status?: string } = {},
+  payload: { shelfId?: number | null; shelfCode?: string | null; status?: string } = {},
 ): Promise<BookCopy> {
   const { data } = await api.post<ApiResponse<BookCopy>>(`/api/books/${titleId}/copies`, {
     shelfId: payload.shelfId ?? null,
+    shelfCode: payload.shelfCode ?? null,
     status: payload.status ?? 'AVAILABLE',
   })
   return data.data
+}
+
+export async function deleteCopy(copyId: number): Promise<void> {
+  await api.delete(`/api/copies/${copyId}`)
 }
 
 export async function scanCopy(qrToken: string): Promise<BookCopy> {

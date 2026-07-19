@@ -1,5 +1,6 @@
 import { NavLink, Outlet } from 'react-router-dom'
 import { useAuth } from '../auth/AuthContext'
+import { NotificationBell } from '../components/NotificationBell'
 
 interface NavItem {
   to: string
@@ -51,18 +52,22 @@ export function AppShell({
         </div>
       </aside>
       <main className="px-4 py-6 md:px-8 md:py-8">
-        <div className="mb-4 flex items-center justify-between md:hidden">
-          <div>
+        <div className="mb-5 flex items-center justify-between gap-3">
+          <div className="md:hidden">
             <p className="text-sm font-medium">{user?.fullName}</p>
             <p className="text-xs text-ink/60">{user?.role}</p>
           </div>
-          <button
-            type="button"
-            onClick={logout}
-            className="rounded-lg border border-forest/20 px-3 py-1.5 text-xs font-semibold text-forest"
-          >
-            Sign out
-          </button>
+          <div className="hidden md:block" />
+          <div className="ml-auto flex items-center gap-3">
+            <NotificationBell />
+            <button
+              type="button"
+              onClick={logout}
+              className="rounded-lg border border-forest/20 px-3 py-1.5 text-xs font-semibold text-forest md:hidden"
+            >
+              Sign out
+            </button>
+          </div>
         </div>
         <Outlet />
       </main>

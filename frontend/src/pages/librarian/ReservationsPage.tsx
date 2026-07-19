@@ -1,20 +1,122 @@
 import { useQuery } from '@tanstack/react-query'
+import { useState } from 'react'
 import { listReservations } from '../../api/borrow'
+import { getCopies, searchBooks } from '../../api/books'
+import { listShelves, listUsers } from '../../api/catalog'
 import { EmptyState } from '../../components/EmptyState'
 import { PageHeader } from '../../components/PageHeader'
 import { StatusBadge } from '../../components/StatusBadge'
 
+const ACTIVE = new Set(['WAITING', 'READY'])
+const STATUSES = ['WAITING', 'READY', 'FULFILLED', 'CANCELLED', 'EXPIRED'] as const
+
 export function LibrarianReservationsPage() {
+  const [showAll, setShowAll] = useState(false)
+  const [search, setSearch] = useState('')
+  const [titleId, setTitleId] = useState('')
+  const [userId, setUserId] = useState('')
+  const [status, setStatus] = useState('')
+  const [from, setFrom] = useState('')
+  const [to, setTo] = useState('')
   const query = useQuery({
     queryKey: ['reservations-all'],
     queryFn: () => listReservations(),
   })
+  const books = useQuery({
+    queryKey: ['reservation-books'],
+    queryFn: () => searchBooks({ page: 0, size: 100 }),
+  })
+  const users = useQuery({ queryKey: ['users'], queryFn: () => listUsers() })
+  const shelves = useQuery({ queryKey: ['shelves'], queryFn: listShelves })
+  const copyLocations = useQuery({
+    queryKey: ['reservation-copy-locations', books.data?.content.map((book) => book.id).join(',')],
+    enabled: !!books.data?.content.length,
+    queryFn: async () => new Map(await Promise.all(
+      books.data!.content.map(async (book) => [book.id, await getCopies(book.id)] as const),
+    )),
+  })
+
+  const bookById = new Map(books.data?.content.map((book) => [book.id, book]) ?? [])
+  const userById = new Map(users.data?.map((user) => [user.id, user]) ?? [])
+  const shelfById = new Map(shelves.data?.map((shelf) => [shelf.id, shelf.code]) ?? [])
+  const normalizedSearch = search.trim().toLowerCase()
+  const rows = (query.data ?? []).filter((row) => {
+    const book = bookById.get(row.titleId)
+    const user = userById.get(row.userId)
+    const createdDate = row.createdAt.slice(0, 10)
+    const matchesSearch =
+      !normalizedSearch ||
+      [row.id, row.titleId, row.userId, book?.title, book?.author, user?.fullName, user?.email]
+        .filter(Boolean)
+        .some((value) => String(value).toLowerCase().includes(normalizedSearch))
+
+    return (
+      (showAll || ACTIVE.has(row.status)) &&
+      (!titleId || row.titleId === Number(titleId)) &&
+      (!userId || row.userId === Number(userId)) &&
+      (!status || row.status === status) &&
+      (!from || createdDate >= from) &&
+      (!to || createdDate <= to) &&
+      matchesSearch
+    )
+  })
 
   return (
     <div>
-      <PageHeader title="Reservation queue" subtitle="All holds across the collection." />
-      {!query.data?.length ? (
-        <EmptyState title="No reservations" />
+      <PageHeader
+        title="Reservation queue"
+        subtitle="Active holds across the collection. Fulfilled rows are hidden unless you show all."
+        action={
+          <button
+            type="button"
+            onClick={() => setShowAll((v) => !v)}
+            className="rounded-lg border border-forest/25 px-3 py-2 text-sm font-semibold text-forest"
+          >
+            {showAll ? 'Show active only' : 'Show all'}
+          </button>
+        }
+      />
+      <div className="mb-5 grid gap-3 rounded-xl border border-forest/10 bg-white p-4 md:grid-cols-3">
+        <input
+          className="rounded-lg border border-forest/20 px-3 py-2 text-sm md:col-span-2"
+          placeholder="Search title, author, user, email, or ID"
+          value={search}
+          onChange={(event) => setSearch(event.target.value)}
+        />
+        <select
+          className="rounded-lg border border-forest/20 px-3 py-2 text-sm"
+          value={status}
+          onChange={(event) => setStatus(event.target.value)}
+        >
+          <option value="">All statuses</option>
+          {STATUSES.map((value) => <option key={value}>{value}</option>)}
+        </select>
+        <select
+          className="rounded-lg border border-forest/20 px-3 py-2 text-sm"
+          value={titleId}
+          onChange={(event) => setTitleId(event.target.value)}
+        >
+          <option value="">All titles</option>
+          {books.data?.content.map((book) => <option key={book.id} value={book.id}>{book.title}</option>)}
+        </select>
+        <select
+          className="rounded-lg border border-forest/20 px-3 py-2 text-sm"
+          value={userId}
+          onChange={(event) => setUserId(event.target.value)}
+        >
+          <option value="">All users</option>
+          {users.data?.map((user) => <option key={user.id} value={user.id}>{user.fullName} · {user.email}</option>)}
+        </select>
+        <div className="flex gap-2">
+          <input aria-label="Created from" type="date" className="min-w-0 flex-1 rounded-lg border border-forest/20 px-3 py-2 text-sm" value={from} onChange={(event) => setFrom(event.target.value)} />
+          <input aria-label="Created to" type="date" className="min-w-0 flex-1 rounded-lg border border-forest/20 px-3 py-2 text-sm" value={to} onChange={(event) => setTo(event.target.value)} />
+        </div>
+      </div>
+      {!rows.length ? (
+        <EmptyState
+          title={showAll ? 'No reservations' : 'No active holds'}
+          hint={showAll ? undefined : 'Toggle “Show all” to see fulfilled or cancelled history.'}
+        />
       ) : (
         <div className="overflow-x-auto rounded-xl border border-forest/10 bg-white">
           <table className="min-w-full text-left text-sm">
@@ -29,11 +131,25 @@ export function LibrarianReservationsPage() {
               </tr>
             </thead>
             <tbody>
-              {query.data.map((row) => (
+              {rows.map((row) => (
                 <tr key={row.id} className="border-t border-forest/10">
                   <td className="px-4 py-3">{row.id}</td>
-                  <td className="px-4 py-3">#{row.titleId}</td>
-                  <td className="px-4 py-3">#{row.userId}</td>
+                  <td className="px-4 py-3">
+                    <p className="font-medium">{bookById.get(row.titleId)?.title ?? `#${row.titleId}`}</p>
+                    <p className="text-xs text-ink/50">
+                      {bookById.get(row.titleId)?.author}
+                      {' · '}
+                      {[...new Set(
+                        (copyLocations.data?.get(row.titleId) ?? [])
+                          .map((copy) => copy.shelfCode || shelfById.get(copy.shelfId ?? -1))
+                          .filter(Boolean),
+                      )].join(', ') || 'Shelf unassigned'}
+                    </p>
+                  </td>
+                  <td className="px-4 py-3">
+                    <p className="font-medium">{userById.get(row.userId)?.fullName ?? `#${row.userId}`}</p>
+                    <p className="text-xs text-ink/50">{userById.get(row.userId)?.email}</p>
+                  </td>
                   <td className="px-4 py-3">{row.queuePosition}</td>
                   <td className="px-4 py-3">
                     <StatusBadge status={row.status} />

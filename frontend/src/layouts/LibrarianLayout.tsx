@@ -7,7 +7,9 @@ const nav = [
   { to: '/librarian/shelves', label: 'Shelves' },
   { to: '/librarian/scan/borrow', label: 'Scan borrow' },
   { to: '/librarian/scan/return', label: 'Scan return' },
+  { to: '/librarian/circulation', label: 'Circulation' },
   { to: '/librarian/reservations', label: 'Reservations' },
+  { to: '/librarian/users', label: 'Users' },
   { to: '/librarian/overdue', label: 'Overdue' },
 ]
 

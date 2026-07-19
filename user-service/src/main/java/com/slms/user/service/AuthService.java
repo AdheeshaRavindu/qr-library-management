@@ -23,18 +23,35 @@ public class AuthService {
     private final JwtService jwtService;
     private final GoogleIdTokenVerifier verifier;
     private final String librarianEmail;
+    private final boolean devLoginEnabled;
 
     public AuthService(
             UserRepository userRepository,
             JwtService jwtService,
             @Value("${slms.google.client-id}") String googleClientId,
-            @Value("${slms.librarian-email}") String librarianEmail) {
+            @Value("${slms.librarian-email}") String librarianEmail,
+            @Value("${slms.dev-login-enabled:true}") boolean devLoginEnabled) {
         this.userRepository = userRepository;
         this.jwtService = jwtService;
         this.librarianEmail = librarianEmail.toLowerCase();
+        this.devLoginEnabled = devLoginEnabled;
         this.verifier = new GoogleIdTokenVerifier.Builder(new NetHttpTransport(), GsonFactory.getDefaultInstance())
                 .setAudience(Collections.singletonList(googleClientId))
                 .build();
+    }
+
+    @Transactional
+    public AuthResponse loginWithDevEmail(String email) {
+        if (!devLoginEnabled) {
+            throw new BusinessException("Dev login is disabled");
+        }
+
+        String normalized = email.toLowerCase().trim();
+        User user = userRepository.findByEmail(normalized)
+                .orElseThrow(() -> new BusinessException("Unknown test user: " + normalized));
+
+        String token = jwtService.generateToken(user.getId(), user.getEmail(), user.getRole());
+        return AuthResponse.of(token, user.getId(), user.getEmail(), user.getFullName(), user.getRole());
     }
 
     @Transactional

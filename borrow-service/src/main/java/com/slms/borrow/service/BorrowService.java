@@ -5,8 +5,8 @@ import com.slms.borrow.client.UserServiceClient;
 import com.slms.borrow.dto.BorrowRequest;
 import com.slms.borrow.dto.BorrowResponse;
 import com.slms.borrow.dto.ReturnRequest;
+import com.slms.borrow.dto.UserBorrowStatsResponse;
 import com.slms.borrow.entity.BorrowRecord;
-import com.slms.borrow.entity.Reservation;
 import com.slms.borrow.messaging.LibraryEventPublisher;
 import com.slms.borrow.repository.BorrowRecordRepository;
 import com.slms.borrow.repository.ReservationRepository;
@@ -21,6 +21,7 @@ import com.slms.common.exception.ResourceNotFoundException;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -34,6 +35,7 @@ public class BorrowService {
 
     private final BorrowRecordRepository borrowRecordRepository;
     private final ReservationRepository reservationRepository;
+    private final ReservationService reservationService;
     private final BookServiceClient bookServiceClient;
     private final UserServiceClient userServiceClient;
     private final LibraryEventPublisher eventPublisher;
@@ -42,12 +44,14 @@ public class BorrowService {
     public BorrowService(
             BorrowRecordRepository borrowRecordRepository,
             ReservationRepository reservationRepository,
+            ReservationService reservationService,
             BookServiceClient bookServiceClient,
             UserServiceClient userServiceClient,
             LibraryEventPublisher eventPublisher,
             @Value("${slms.borrow.loan-days:14}") int loanDays) {
         this.borrowRecordRepository = borrowRecordRepository;
         this.reservationRepository = reservationRepository;
+        this.reservationService = reservationService;
         this.bookServiceClient = bookServiceClient;
         this.userServiceClient = userServiceClient;
         this.eventPublisher = eventPublisher;
@@ -87,6 +91,7 @@ public class BorrowService {
 
         BorrowRecord saved = borrowRecordRepository.save(record);
         bookServiceClient.updateCopyStatus(copy.id(), BookCopyStatus.BORROWED);
+        reservationService.fulfillOnBorrow(copy.titleId(), request.userId());
 
         eventPublisher.publishBorrowed(new BookBorrowedEvent(
                 saved.getId(),
@@ -140,6 +145,27 @@ public class BorrowService {
     @Transactional(readOnly = true)
     public Page<BorrowResponse> history(Long userId, Pageable pageable) {
         return borrowRecordRepository.findByUserId(userId, pageable).map(this::toResponse);
+    }
+
+    @Transactional(readOnly = true)
+    public Page<BorrowResponse> records(
+            Long userId,
+            BorrowStatus status,
+            Instant from,
+            Instant to,
+            Pageable pageable) {
+        Specification<BorrowRecord> specification = Specification.allOf(
+                userId == null ? null : (root, query, builder) -> builder.equal(root.get("userId"), userId),
+                status == null ? null : (root, query, builder) -> builder.equal(root.get("status"), status),
+                from == null ? null : (root, query, builder) -> builder.greaterThanOrEqualTo(root.get("borrowedAt"), from),
+                to == null ? null : (root, query, builder) -> builder.lessThanOrEqualTo(root.get("borrowedAt"), to)
+        );
+        return borrowRecordRepository.findAll(specification, pageable).map(this::toResponse);
+    }
+
+    @Transactional(readOnly = true)
+    public List<UserBorrowStatsResponse> userStats() {
+        return borrowRecordRepository.summarizeByUser(Instant.now());
     }
 
     @Transactional(readOnly = true)

@@ -1,9 +1,11 @@
 package com.slms.borrow.controller;
 
 import com.slms.common.dto.ApiResponse;
+import com.slms.common.enums.BorrowStatus;
 import com.slms.borrow.dto.BorrowRequest;
 import com.slms.borrow.dto.BorrowResponse;
 import com.slms.borrow.dto.ReturnRequest;
+import com.slms.borrow.dto.UserBorrowStatsResponse;
 import com.slms.borrow.service.BorrowService;
 import jakarta.validation.Valid;
 import org.springframework.data.domain.Page;
@@ -13,6 +15,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.time.Instant;
 
 @RestController
 public class BorrowController {
@@ -41,6 +44,21 @@ public class BorrowController {
             @RequestParam Long userId,
             Pageable pageable) {
         return ResponseEntity.ok(ApiResponse.ok(borrowService.history(userId, pageable)));
+    }
+
+    @GetMapping("/api/borrow/records")
+    public ResponseEntity<ApiResponse<Page<BorrowResponse>>> records(
+            @RequestParam(required = false) Long userId,
+            @RequestParam(required = false) BorrowStatus status,
+            @RequestParam(required = false) Instant from,
+            @RequestParam(required = false) Instant to,
+            Pageable pageable) {
+        return ResponseEntity.ok(ApiResponse.ok(borrowService.records(userId, status, from, to, pageable)));
+    }
+
+    @GetMapping("/api/borrow/user-stats")
+    public ResponseEntity<ApiResponse<List<UserBorrowStatsResponse>>> userStats() {
+        return ResponseEntity.ok(ApiResponse.ok(borrowService.userStats()));
     }
 
     @GetMapping("/api/borrow/{id}")

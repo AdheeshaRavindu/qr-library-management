@@ -56,6 +56,7 @@ export interface BookCopy {
   author: string
   isbn: string
   shelfId?: number
+  shelfCode?: string
   status: 'AVAILABLE' | 'BORROWED' | 'RESERVED' | 'LOST'
   createdAt?: string
 }
@@ -96,6 +97,14 @@ export interface BorrowRecord {
   borrowedAt: string
   dueDate: string
   returnedAt?: string
+}
+
+export interface UserBorrowStats {
+  userId: number
+  totalBorrowed: number
+  activeBorrowed: number
+  returned: number
+  overdue: number
 }
 
 export interface Reservation {

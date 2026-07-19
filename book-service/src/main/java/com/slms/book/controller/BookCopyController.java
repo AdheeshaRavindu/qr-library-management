@@ -35,7 +35,9 @@ public class BookCopyController {
     public ResponseEntity<ApiResponse<BookCopyResponse>> createCopy(
             @PathVariable Long titleId,
             @Valid @RequestBody(required = false) BookCopyRequest request) {
-        BookCopyRequest payload = request != null ? request : new BookCopyRequest(null, com.slms.common.enums.BookCopyStatus.AVAILABLE);
+        BookCopyRequest payload = request != null
+                ? request
+                : new BookCopyRequest(null, null, com.slms.common.enums.BookCopyStatus.AVAILABLE);
         BookCopyResponse response = bookCopyService.createCopy(titleId, payload);
         return ResponseEntity.status(HttpStatus.CREATED).body(ApiResponse.ok("Book copy created", response));
     }
@@ -66,7 +68,8 @@ public class BookCopyController {
     @GetMapping(value = "/api/copies/{copyId}/qr", produces = MediaType.IMAGE_PNG_VALUE)
     public ResponseEntity<byte[]> downloadQr(@PathVariable Long copyId) {
         BookCopyResponse copy = bookCopyService.getById(copyId);
-        byte[] png = qrCodeService.generatePng(copy.qrToken(), 300);
+        byte[] png = qrCodeService.generateLabelPng(
+                copy.qrToken(), copy.title(), copy.author(), copy.shelfCode(), 300);
         return ResponseEntity.ok()
                 .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=copy-" + copyId + ".png")
                 .body(png);

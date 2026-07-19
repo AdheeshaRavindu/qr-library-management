@@ -1,5 +1,12 @@
 import { api } from './client'
-import type { ApiResponse, BorrowRecord, NotificationItem, PageResponse, Reservation } from '../types/api'
+import type {
+  ApiResponse,
+  BorrowRecord,
+  NotificationItem,
+  PageResponse,
+  Reservation,
+  UserBorrowStats,
+} from '../types/api'
 
 export async function borrowBook(
   payload: { copyId: number; userId: number },
@@ -29,6 +36,23 @@ export async function borrowHistory(userId: number): Promise<PageResponse<Borrow
   const { data } = await api.get<ApiResponse<PageResponse<BorrowRecord>>>('/api/borrow/history', {
     params: { userId, size: 50 },
   })
+  return data.data
+}
+
+export async function circulationRecords(params: {
+  userId?: number
+  status?: 'ACTIVE' | 'RETURNED'
+  from?: string
+  to?: string
+} = {}): Promise<PageResponse<BorrowRecord>> {
+  const { data } = await api.get<ApiResponse<PageResponse<BorrowRecord>>>('/api/borrow/records', {
+    params: { ...params, page: 0, size: 100, to: params.to ? `${params.to}T23:59:59Z` : undefined },
+  })
+  return data.data
+}
+
+export async function userBorrowStats(): Promise<UserBorrowStats[]> {
+  const { data } = await api.get<ApiResponse<UserBorrowStats[]>>('/api/borrow/user-stats')
   return data.data
 }
 

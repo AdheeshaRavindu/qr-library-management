@@ -2,6 +2,7 @@ package com.slms.user.controller;
 
 import com.slms.common.dto.ApiResponse;
 import com.slms.common.dto.AuthResponse;
+import com.slms.common.dto.DevLoginRequest;
 import com.slms.common.dto.GoogleLoginRequest;
 import com.slms.user.service.AuthService;
 import jakarta.validation.Valid;
@@ -26,5 +27,12 @@ public class AuthController {
             @Valid @RequestBody GoogleLoginRequest request) {
         AuthResponse response = authService.loginWithGoogle(request.idToken());
         return ResponseEntity.ok(ApiResponse.ok("Login successful", response));
+    }
+
+    @PostMapping("/dev-login")
+    public ResponseEntity<ApiResponse<AuthResponse>> loginWithDev(
+            @Valid @RequestBody DevLoginRequest request) {
+        AuthResponse response = authService.loginWithDevEmail(request.email());
+        return ResponseEntity.ok(ApiResponse.ok("Dev login successful", response));
     }
 }

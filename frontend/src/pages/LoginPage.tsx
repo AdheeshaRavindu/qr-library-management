@@ -1,17 +1,31 @@
 import { GoogleLogin } from '@react-oauth/google'
 import { useState } from 'react'
 import { Navigate, useNavigate } from 'react-router-dom'
+import { TEST_STUDENTS } from '../api/auth'
 import { getErrorMessage } from '../api/client'
 import { useAuth } from '../auth/AuthContext'
 
 export function LoginPage() {
-  const { isAuthenticated, user, login } = useAuth()
+  const { isAuthenticated, user, login, loginAsTestStudent } = useAuth()
   const navigate = useNavigate()
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
 
   if (isAuthenticated && user) {
     return <Navigate to={user.role === 'LIBRARIAN' ? '/librarian' : '/student'} replace />
+  }
+
+  async function handleTestLogin(email: string) {
+    setLoading(true)
+    setError(null)
+    try {
+      const authUser = await loginAsTestStudent(email)
+      navigate(authUser.role === 'LIBRARIAN' ? '/librarian' : '/student')
+    } catch (err) {
+      setError(getErrorMessage(err, 'Test login failed'))
+    } finally {
+      setLoading(false)
+    }
   }
 
   return (
@@ -25,10 +39,10 @@ export function LoginPage() {
           Smart Library Management
         </h1>
         <p className="animate-fade-up-delay-2 mt-4 max-w-md text-lg text-mist/80">
-          Sign in with Google to search, reserve, borrow, and manage the collection.
+          Sign in with Google as librarian, or use a test student account for demos.
         </p>
 
-        <div className="animate-fade-up-delay-2 mt-10 inline-flex flex-col gap-3">
+        <div className="animate-fade-up-delay-2 mt-10 inline-flex max-w-md flex-col gap-4">
           <div className="rounded-xl bg-paper/10 p-3 backdrop-blur-sm ring-1 ring-brass/30 transition hover:ring-brass/60">
             {loading ? (
               <p className="px-4 py-2 text-sm text-mist">Signing you in…</p>
@@ -59,6 +73,28 @@ export function LoginPage() {
               />
             )}
           </div>
+
+          <div className="rounded-xl border border-brass/30 bg-ink/40 p-4 backdrop-blur-sm">
+            <p className="text-xs uppercase tracking-[0.16em] text-brass">Test student logins</p>
+            <p className="mt-1 text-sm text-mist/70">
+              No Google needed — use these for borrow/reserve testing.
+            </p>
+            <div className="mt-3 flex flex-col gap-2">
+              {TEST_STUDENTS.map((student) => (
+                <button
+                  key={student.email}
+                  type="button"
+                  disabled={loading}
+                  onClick={() => handleTestLogin(student.email)}
+                  className="rounded-lg bg-paper/10 px-4 py-2.5 text-left text-sm font-semibold text-paper ring-1 ring-mist/20 transition hover:bg-paper/20 disabled:opacity-50"
+                >
+                  <span className="block">{student.label}</span>
+                  <span className="block text-xs font-normal text-mist/60">{student.email}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+
           {error ? <p className="text-sm text-brass">{error}</p> : null}
         </div>
       </div>

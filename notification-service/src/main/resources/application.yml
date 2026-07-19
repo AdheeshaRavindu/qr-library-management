@@ -22,6 +22,7 @@ spring:
 slms:
   jwt:
     secret: ${JWT_SECRET:change-me-to-a-secure-secret-at-least-32-chars}
+  user-service-url: ${USER_SERVICE_URL:http://localhost:8081}
 
 springdoc:
   api-docs:

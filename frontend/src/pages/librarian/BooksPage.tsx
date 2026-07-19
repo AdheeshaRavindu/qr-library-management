@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { STORAGE_KEY } from '../../api/client'
-import { copyQrUrl, createBook, createCopy, getCopies, searchBooks } from '../../api/books'
+import { copyQrUrl, createBook, createCopy, deleteCopy, getCopies, searchBooks } from '../../api/books'
 import { listCategories, listShelves } from '../../api/catalog'
 import { getErrorMessage } from '../../api/client'
 import { EmptyState } from '../../components/EmptyState'
@@ -66,10 +66,24 @@ export function BooksPage() {
   })
 
   const addCopy = useMutation({
-    mutationFn: (shelfId?: number) =>
-      createCopy(selected!.id, { shelfId: shelfId ?? null, status: 'AVAILABLE' }),
+    mutationFn: (shelf?: { id: number; code: string }) =>
+      createCopy(selected!.id, {
+        shelfId: shelf?.id ?? null,
+        shelfCode: shelf?.code ?? null,
+        status: 'AVAILABLE',
+      }),
     onSuccess: (copy) => {
       toast.push(`Copy ${copy.copyCode} created`, 'success')
+      qc.invalidateQueries({ queryKey: ['copies', selected?.id] })
+      qc.invalidateQueries({ queryKey: ['librarian-books'] })
+    },
+    onError: (err) => toast.push(getErrorMessage(err), 'error'),
+  })
+
+  const removeCopy = useMutation({
+    mutationFn: (copyId: number) => deleteCopy(copyId),
+    onSuccess: () => {
+      toast.push('Copy deleted', 'success')
       qc.invalidateQueries({ queryKey: ['copies', selected?.id] })
       qc.invalidateQueries({ queryKey: ['librarian-books'] })
     },
@@ -187,7 +201,7 @@ export function BooksPage() {
                   <button
                     key={shelf.id}
                     type="button"
-                    onClick={() => addCopy.mutate(shelf.id)}
+                    onClick={() => addCopy.mutate(shelf)}
                     className="rounded-lg border border-forest/20 px-3 py-2 text-xs font-semibold"
                   >
                     Add on {shelf.code}
@@ -199,7 +213,24 @@ export function BooksPage() {
               ) : (
                 <ul className="space-y-3">
                   {copies.data.map((copy) => (
-                    <CopyRow key={copy.id} copy={copy} />
+                    <CopyRow
+                      key={copy.id}
+                      copy={copy}
+                      deleting={removeCopy.isPending}
+                      onDelete={() => {
+                        if (copy.status === 'BORROWED') {
+                          toast.push('Cannot delete a borrowed copy. Return it first.', 'error')
+                          return
+                        }
+                        if (
+                          window.confirm(
+                            `Delete copy ${copy.copyCode}? This cannot be undone.`,
+                          )
+                        ) {
+                          removeCopy.mutate(copy.id)
+                        }
+                      }}
+                    />
                   ))}
                 </ul>
               )}
@@ -211,7 +242,15 @@ export function BooksPage() {
   )
 }
 
-function CopyRow({ copy }: { copy: BookCopy }) {
+function CopyRow({
+  copy,
+  onDelete,
+  deleting,
+}: {
+  copy: BookCopy
+  onDelete: () => void
+  deleting: boolean
+}) {
   const token = (() => {
     try {
       const raw = localStorage.getItem(STORAGE_KEY)
@@ -221,22 +260,24 @@ function CopyRow({ copy }: { copy: BookCopy }) {
     }
   })()
 
+  const canDelete = copy.status !== 'BORROWED'
+
   return (
     <li className="rounded-xl border border-forest/10 bg-white p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <p className="font-medium">{copy.copyCode}</p>
           <p className="text-xs text-ink/50">QR: {copy.qrToken}</p>
+          <p className="text-xs font-semibold text-forest">Shelf: {copy.shelfCode || 'Unassigned'}</p>
         </div>
         <StatusBadge status={copy.status} />
       </div>
-      <div className="mt-3 flex items-center gap-4">
+      <div className="mt-3 flex flex-wrap items-center gap-4">
         <img
           src={copyQrUrl(copy.id)}
           alt={`QR for ${copy.copyCode}`}
           className="h-28 w-28 rounded border border-forest/10 bg-mist"
           onError={(e) => {
-            // QR endpoint needs auth; fetch via blob if img fails
             const img = e.currentTarget
             if (!token || img.dataset.retried) return
             img.dataset.retried = '1'
@@ -248,24 +289,35 @@ function CopyRow({ copy }: { copy: BookCopy }) {
               .catch(() => undefined)
           }}
         />
-        <a
-          href={copyQrUrl(copy.id)}
-          target="_blank"
-          rel="noreferrer"
-          className="text-sm font-semibold text-forest hover:underline"
-          onClick={async (e) => {
-            if (!token) return
-            e.preventDefault()
-            const res = await fetch(copyQrUrl(copy.id), {
-              headers: { Authorization: `Bearer ${token}` },
-            })
-            const blob = await res.blob()
-            const url = URL.createObjectURL(blob)
-            window.open(url, '_blank')
-          }}
-        >
-          Download QR
-        </a>
+        <div className="flex flex-col gap-2">
+          <a
+            href={copyQrUrl(copy.id)}
+            target="_blank"
+            rel="noreferrer"
+            className="text-sm font-semibold text-forest hover:underline"
+            onClick={async (e) => {
+              if (!token) return
+              e.preventDefault()
+              const res = await fetch(copyQrUrl(copy.id), {
+                headers: { Authorization: `Bearer ${token}` },
+              })
+              const blob = await res.blob()
+              const url = URL.createObjectURL(blob)
+              window.open(url, '_blank')
+            }}
+          >
+            Download QR
+          </a>
+          <button
+            type="button"
+            disabled={!canDelete || deleting}
+            onClick={onDelete}
+            className="text-left text-sm font-semibold text-danger hover:underline disabled:cursor-not-allowed disabled:opacity-40 disabled:no-underline"
+            title={canDelete ? 'Delete this copy' : 'Return the book before deleting'}
+          >
+            Delete copy
+          </button>
+        </div>
       </div>
     </li>
   )
