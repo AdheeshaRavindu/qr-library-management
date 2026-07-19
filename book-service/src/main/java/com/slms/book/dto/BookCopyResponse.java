@@ -13,6 +13,7 @@ public record BookCopyResponse(
         String author,
         String isbn,
         Long shelfId,
+        String shelfCode,
         BookCopyStatus status,
         Instant createdAt
 ) {

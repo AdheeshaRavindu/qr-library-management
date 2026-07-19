@@ -29,6 +29,8 @@ public class BookCopy {
 
     private Long shelfId;
 
+    private String shelfCode;
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private BookCopyStatus status = BookCopyStatus.AVAILABLE;

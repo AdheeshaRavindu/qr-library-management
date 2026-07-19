@@ -6,14 +6,15 @@ import {
   useState,
   type ReactNode,
 } from 'react'
-import { loginWithGoogle } from '../api/auth'
+import { loginWithDevEmail, loginWithGoogle } from '../api/auth'
 import { STORAGE_KEY } from '../api/client'
-import type { AuthUser, UserRole } from '../types/api'
+import type { AuthResponse, AuthUser, UserRole } from '../types/api'
 
 interface AuthContextValue {
   user: AuthUser | null
   isAuthenticated: boolean
   login: (idToken: string) => Promise<AuthUser>
+  loginAsTestStudent: (email: string) => Promise<AuthUser>
   logout: () => void
   hasRole: (role: UserRole) => boolean
 }
@@ -30,22 +31,34 @@ function loadStoredUser(): AuthUser | null {
   }
 }
 
+function toAuthUser(response: AuthResponse): AuthUser {
+  return {
+    token: response.token,
+    userId: response.userId,
+    email: response.email,
+    fullName: response.fullName,
+    role: response.role,
+  }
+}
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<AuthUser | null>(() => loadStoredUser())
 
-  const login = useCallback(async (idToken: string) => {
-    const response = await loginWithGoogle(idToken)
-    const authUser: AuthUser = {
-      token: response.token,
-      userId: response.userId,
-      email: response.email,
-      fullName: response.fullName,
-      role: response.role,
-    }
+  const persist = useCallback((authUser: AuthUser) => {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(authUser))
     setUser(authUser)
     return authUser
   }, [])
+
+  const login = useCallback(
+    async (idToken: string) => persist(toAuthUser(await loginWithGoogle(idToken))),
+    [persist],
+  )
+
+  const loginAsTestStudent = useCallback(
+    async (email: string) => persist(toAuthUser(await loginWithDevEmail(email))),
+    [persist],
+  )
 
   const logout = useCallback(() => {
     localStorage.removeItem(STORAGE_KEY)
@@ -57,10 +70,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       user,
       isAuthenticated: !!user,
       login,
+      loginAsTestStudent,
       logout,
       hasRole: (role) => user?.role === role,
     }),
-    [user, login, logout],
+    [user, login, loginAsTestStudent, logout],
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

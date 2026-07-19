@@ -13,12 +13,14 @@ import { ReservationsPage } from '../pages/student/ReservationsPage'
 import { StudentDashboard } from '../pages/student/StudentDashboard'
 import { BooksPage } from '../pages/librarian/BooksPage'
 import { CategoriesPage } from '../pages/librarian/CategoriesPage'
+import { CirculationPage } from '../pages/librarian/CirculationPage'
 import { LibrarianDashboard } from '../pages/librarian/LibrarianDashboard'
 import { OverduePage } from '../pages/librarian/OverduePage'
 import { LibrarianReservationsPage } from '../pages/librarian/ReservationsPage'
 import { ScanBorrowPage } from '../pages/librarian/ScanBorrowPage'
 import { ScanReturnPage } from '../pages/librarian/ScanReturnPage'
 import { ShelvesPage } from '../pages/librarian/ShelvesPage'
+import { UsersPage } from '../pages/librarian/UsersPage'
 
 function HomeRedirect() {
   const { isAuthenticated, user } = useAuth()
@@ -52,7 +54,9 @@ export function AppRoutes() {
           <Route path="shelves" element={<ShelvesPage />} />
           <Route path="scan/borrow" element={<ScanBorrowPage />} />
           <Route path="scan/return" element={<ScanReturnPage />} />
+          <Route path="circulation" element={<CirculationPage />} />
           <Route path="reservations" element={<LibrarianReservationsPage />} />
+          <Route path="users" element={<UsersPage />} />
           <Route path="overdue" element={<OverduePage />} />
         </Route>
       </Route>

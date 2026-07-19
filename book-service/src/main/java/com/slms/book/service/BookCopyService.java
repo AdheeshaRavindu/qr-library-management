@@ -53,6 +53,7 @@ public class BookCopyService {
         BookCopy copy = new BookCopy();
         copy.setTitle(title);
         copy.setShelfId(request.shelfId());
+        copy.setShelfCode(request.shelfCode());
         copy.setStatus(request.status() != null ? request.status() : BookCopyStatus.AVAILABLE);
         copy.setCopyCode(token);
         copy.setQrToken(token);
@@ -91,6 +92,7 @@ public class BookCopyService {
                 copy.getTitle().getAuthor(),
                 copy.getTitle().getIsbn(),
                 copy.getShelfId(),
+                copy.getShelfCode(),
                 copy.getStatus(),
                 copy.getCreatedAt()
         );

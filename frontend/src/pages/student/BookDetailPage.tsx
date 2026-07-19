@@ -1,8 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useParams } from 'react-router-dom'
-import { getBook } from '../../api/books'
+import { getBook, getCopies } from '../../api/books'
 import { createReservation } from '../../api/borrow'
 import { getErrorMessage } from '../../api/client'
+import { listShelves } from '../../api/catalog'
 import { useAuth } from '../../auth/AuthContext'
 import { PageHeader } from '../../components/PageHeader'
 import { useToast } from '../../components/Toast'
@@ -19,6 +20,12 @@ export function BookDetailPage() {
     queryFn: () => getBook(titleId),
     enabled: Number.isFinite(titleId),
   })
+  const copies = useQuery({
+    queryKey: ['book-copies', titleId],
+    queryFn: () => getCopies(titleId),
+    enabled: Number.isFinite(titleId),
+  })
+  const shelves = useQuery({ queryKey: ['shelves'], queryFn: listShelves })
 
   const reserve = useMutation({
     mutationFn: () => createReservation({ titleId, userId: user!.userId }),
@@ -33,6 +40,8 @@ export function BookDetailPage() {
   if (!book.data) return <p className="text-sm text-danger">Book not found</p>
 
   const b = book.data
+  const shelfById = new Map(shelves.data?.map((shelf) => [shelf.id, shelf.code]) ?? [])
+  const locations = [...new Set((copies.data ?? []).map((copy) => copy.shelfCode || shelfById.get(copy.shelfId ?? -1)).filter(Boolean))]
 
   return (
     <div>
@@ -53,6 +62,7 @@ export function BookDetailPage() {
           <Field label="Language" value={b.language || '—'} />
           <Field label="Publisher" value={b.publisher || '—'} />
           <Field label="Available copies" value={`${b.availableCopies} / ${b.totalCopies}`} />
+          <Field label="Shelf location" value={locations.join(', ') || 'Ask the circulation desk'} />
           <Field label="Edition" value={b.edition || '—'} />
         </dl>
         {b.description ? <p className="text-sm leading-relaxed text-ink/75">{b.description}</p> : null}

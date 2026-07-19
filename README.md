@@ -61,6 +61,15 @@ In [Google Cloud Console](https://console.cloud.google.com/) → Credentials →
 
 Login with Google. The account matching `LIBRARIAN_EMAIL` becomes a librarian; others are students.
 
+**Test student logins** (no Google, for demos): on the login page use:
+
+| Account | Email |
+|---|---|
+| Test Student One | `student1@test.local` |
+| Test Student Two | `student2@test.local` |
+
+These are seeded automatically and available via `POST /auth/dev-login` when `DEV_LOGIN_ENABLED=true`.
+
 ### Frontend routes
 
 | Role | Routes |

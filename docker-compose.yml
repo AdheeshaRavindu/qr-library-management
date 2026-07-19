@@ -45,6 +45,7 @@ services:
       JWT_EXPIRATION_MS: 86400000
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-your-google-client-id.apps.googleusercontent.com}
       LIBRARIAN_EMAIL: ${LIBRARIAN_EMAIL:-admin@library.edu}
+      DEV_LOGIN_ENABLED: ${DEV_LOGIN_ENABLED:-true}
     depends_on:
       mysql:
         condition: service_healthy
@@ -114,6 +115,7 @@ services:
       JWT_SECRET: ${JWT_SECRET:-change-me-to-a-secure-secret-at-least-32-chars}
       RABBITMQ_HOST: rabbitmq
       RABBITMQ_PORT: 5672
+      USER_SERVICE_URL: http://user-service:8081
     depends_on:
       mysql:
         condition: service_healthy
