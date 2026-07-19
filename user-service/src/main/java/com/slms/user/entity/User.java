@@ -1,5 +1,6 @@
 package com.slms.user.entity;
 
+import com.slms.common.enums.ApprovalStatus;
 import com.slms.common.enums.UserRole;
 import jakarta.persistence.*;
 import lombok.Getter;
@@ -17,7 +18,7 @@ public class User {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(nullable = false, unique = true)
+    @Column(unique = true)
     private String googleId;
 
     @Column(nullable = false)
@@ -27,6 +28,18 @@ public class User {
     private String email;
 
     private String phone;
+
+    private String passwordHash;
+
+    private Integer age;
+
+    private String school;
+
+    private String paymentSlipPath;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, columnDefinition = "varchar(32) default 'PENDING'")
+    private ApprovalStatus approvalStatus = ApprovalStatus.PENDING;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
@@ -41,6 +54,9 @@ public class User {
     void onCreate() {
         createdAt = Instant.now();
         updatedAt = createdAt;
+        if (approvalStatus == null) {
+            approvalStatus = ApprovalStatus.PENDING;
+        }
     }
 
     @PreUpdate

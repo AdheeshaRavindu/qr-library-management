@@ -1,4 +1,5 @@
 export type UserRole = 'STUDENT' | 'LIBRARIAN'
+export type ApprovalStatus = 'PENDING' | 'APPROVED' | 'REJECTED'
 
 export interface ApiResponse<T> {
   success: boolean
@@ -84,6 +85,10 @@ export interface UserSummary {
   fullName: string
   email: string
   phone?: string
+  age?: number
+  school?: string
+  approvalStatus?: ApprovalStatus
+  hasPaymentSlip?: boolean
   role: UserRole
   createdAt?: string
 }

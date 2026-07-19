@@ -11,6 +11,13 @@ const styles: Record<string, string> = {
   CANCELLED: 'bg-mist text-ink/50',
   UNREAD: 'bg-brass/25 text-ink',
   READ: 'bg-mist text-ink/60',
+  PENDING: 'bg-brass/25 text-ink',
+  APPROVED: 'bg-forest/15 text-forest',
+  REJECTED: 'bg-danger/15 text-danger',
+  FULFILLED: 'bg-mist text-ink/60',
+  EXPIRED: 'bg-mist text-ink/50',
+  STUDENT: 'bg-forest/10 text-forest',
+  LIBRARIAN: 'bg-brass/20 text-ink',
 }
 
 export function StatusBadge({ status }: { status: string }) {
