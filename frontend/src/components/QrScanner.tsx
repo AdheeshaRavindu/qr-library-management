@@ -1,5 +1,28 @@
-import { Html5Qrcode } from 'html5-qrcode'
+import { Html5Qrcode, Html5QrcodeSupportedFormats } from 'html5-qrcode'
 import { useEffect, useId, useRef, useState } from 'react'
+
+const RESCAN_COOLDOWN_MS = 1500
+
+const SCAN_CONFIG = {
+  fps: 15,
+  qrbox: (viewfinderWidth: number, viewfinderHeight: number) => {
+    const edge = Math.floor(Math.min(viewfinderWidth, viewfinderHeight) * 0.75)
+    const size = Math.max(120, Math.min(edge, 320))
+    return { width: size, height: size }
+  },
+  disableFlip: false,
+  aspectRatio: 1.333,
+}
+
+function pickFallbackCameraId(
+  cameras: Array<{ id: string; label: string }>,
+): string | null {
+  if (!cameras.length) return null
+  return (
+    cameras.find((c) => /back|rear|environment/i.test(c.label))?.id ??
+    cameras[0].id
+  )
+}
 
 export function QrScanner({
   onScan,
@@ -14,6 +37,7 @@ export function QrScanner({
 
   const onScanRef = useRef(onScan)
   const lastValue = useRef<string>('')
+  const lastScanAt = useRef(0)
   const scannerRef = useRef<Html5Qrcode | null>(null)
   const startingRef = useRef(false)
 
@@ -53,41 +77,84 @@ export function QrScanner({
     }
   }
 
+  function handleDecoded(decoded: string) {
+    const value = decoded.trim()
+    if (!value) return
+
+    const now = Date.now()
+    if (
+      value === lastValue.current &&
+      now - lastScanAt.current < RESCAN_COOLDOWN_MS
+    ) {
+      return
+    }
+
+    lastValue.current = value
+    lastScanAt.current = now
+    onScanRef.current(value)
+  }
+
+  async function tryStart(
+    scanner: Html5Qrcode,
+    cameraIdOrConfig: string | MediaTrackConstraints,
+  ) {
+    await scanner.start(
+      cameraIdOrConfig,
+      SCAN_CONFIG,
+      (decoded) => handleDecoded(decoded),
+      () => undefined,
+    )
+  }
+
   async function startCamera() {
     if (startingRef.current || scannerRef.current) return
     startingRef.current = true
     setStarting(true)
     setError(null)
     lastValue.current = ''
+    lastScanAt.current = 0
+
+    const scanner = new Html5Qrcode(elementId, {
+      formatsToSupport: [Html5QrcodeSupportedFormats.QR_CODE],
+      useBarCodeDetectorIfSupported: true,
+      experimentalFeatures: { useBarCodeDetectorIfSupported: true },
+      verbose: false,
+    })
+    scannerRef.current = scanner
 
     try {
+      // Prefer rear/environment camera (phones). Falls back on desktop webcams.
+      try {
+        await tryStart(scanner, { facingMode: 'environment' })
+        setRunning(true)
+        return
+      } catch {
+        // Desktop / missing rear camera — fall back to enumerated devices.
+      }
+
       const cameras = await Html5Qrcode.getCameras()
-      if (!cameras.length) {
+      const cameraId = pickFallbackCameraId(cameras)
+      if (!cameraId) {
+        scannerRef.current = null
+        try {
+          scanner.clear()
+        } catch {
+          // ignore
+        }
         setError('No camera found. Paste the QR token manually below.')
+        setRunning(false)
         return
       }
 
-      const preferred =
-        cameras.find((c) => /back|rear|environment/i.test(c.label)) ?? cameras[0]
-
-      const scanner = new Html5Qrcode(elementId)
-      scannerRef.current = scanner
-
-      await scanner.start(
-        preferred.id,
-        { fps: 8, qrbox: { width: 240, height: 240 } },
-        (decoded) => {
-          if (decoded && decoded !== lastValue.current) {
-            lastValue.current = decoded
-            onScanRef.current(decoded)
-          }
-        },
-        () => undefined,
-      )
-
+      await tryStart(scanner, cameraId)
       setRunning(true)
     } catch (err) {
       scannerRef.current = null
+      try {
+        scanner.clear()
+      } catch {
+        // ignore
+      }
       const message =
         err instanceof Error ? err.message : 'Camera unavailable'
       setError(`${message}. Paste the QR token manually below.`)
@@ -100,12 +167,13 @@ export function QrScanner({
 
   function resetLastScan() {
     lastValue.current = ''
+    lastScanAt.current = 0
   }
 
-  // expose reset via data attribute callback pattern — parent clears by remounting or we reset on stop
   useEffect(() => {
     if (!running) {
       lastValue.current = ''
+      lastScanAt.current = 0
     }
   }, [running])
 
@@ -113,7 +181,7 @@ export function QrScanner({
     <div className="space-y-3">
       <div
         id={elementId}
-        className="min-h-56 overflow-hidden rounded-xl border border-forest/20 bg-ink/5"
+        className="min-h-64 overflow-hidden rounded-xl border border-forest/20 bg-ink/5"
       />
       <div className="flex flex-wrap gap-2">
         {!running ? (
@@ -147,6 +215,11 @@ export function QrScanner({
         </button>
       </div>
       {error ? <p className="text-sm text-danger">{error}</p> : null}
+      {!error && running ? (
+        <p className="text-xs text-ink/50">
+          Point at the book QR inside the frame. Hold steady until it beeps / looks up.
+        </p>
+      ) : null}
       {!error && !running ? (
         <p className="text-xs text-ink/50">
           Optional: start the camera to scan a printed QR, or paste the token instead.

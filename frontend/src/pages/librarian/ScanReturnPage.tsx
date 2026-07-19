@@ -16,7 +16,10 @@ export function ScanReturnPage() {
 
   const lookup = useMutation({
     mutationFn: (token: string) => scanCopy(token.trim()),
-    onSuccess: (data) => setCopy(data),
+    onSuccess: (data) => {
+      setCopy(data)
+      toast.push(`Found ${data.copyCode}`, 'success')
+    },
     onError: (err) => {
       setCopy(null)
       toast.push(getErrorMessage(err), 'error')
