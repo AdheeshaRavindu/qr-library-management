@@ -1,15 +1,19 @@
 package com.slms.user.controller;
 
 import com.slms.common.dto.ApiResponse;
+import com.slms.common.enums.ApprovalStatus;
 import com.slms.common.enums.UserRole;
+import com.slms.user.dto.ApprovalUpdateRequest;
 import com.slms.user.dto.UserRequest;
 import com.slms.user.dto.UserResponse;
 import com.slms.user.service.UserService;
 import jakarta.validation.Valid;
+import org.springframework.core.io.Resource;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.web.PageableDefault;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -27,8 +31,9 @@ public class UserController {
     @GetMapping
     public ResponseEntity<ApiResponse<Page<UserResponse>>> getUsers(
             @RequestParam(required = false) UserRole role,
+            @RequestParam(required = false) ApprovalStatus approvalStatus,
             @PageableDefault(size = 10, sort = "id", direction = Sort.Direction.DESC) Pageable pageable) {
-        return ResponseEntity.ok(ApiResponse.ok(userService.getUsers(role, pageable)));
+        return ResponseEntity.ok(ApiResponse.ok(userService.getUsers(role, approvalStatus, pageable)));
     }
 
     @GetMapping("/{id}")
@@ -47,6 +52,24 @@ public class UserController {
             @PathVariable Long id,
             @Valid @RequestBody UserRequest request) {
         return ResponseEntity.ok(ApiResponse.ok("User updated", userService.updateUser(id, request)));
+    }
+
+    @PatchMapping("/{id}/approval")
+    public ResponseEntity<ApiResponse<UserResponse>> updateApproval(
+            @PathVariable Long id,
+            @Valid @RequestBody ApprovalUpdateRequest request) {
+        return ResponseEntity.ok(ApiResponse.ok(
+                "Approval updated",
+                userService.updateApproval(id, request.status())));
+    }
+
+    @GetMapping("/{id}/payment-slip")
+    public ResponseEntity<Resource> paymentSlip(@PathVariable Long id) {
+        UserService.SlipFile slip = userService.getPaymentSlip(id);
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CONTENT_DISPOSITION, "inline; filename=\"" + slip.filename() + "\"")
+                .contentType(slip.mediaType())
+                .body(slip.resource());
     }
 
     @DeleteMapping("/{id}")

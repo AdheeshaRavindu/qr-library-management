@@ -46,6 +46,9 @@ services:
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-your-google-client-id.apps.googleusercontent.com}
       LIBRARIAN_EMAIL: ${LIBRARIAN_EMAIL:-admin@library.edu}
       DEV_LOGIN_ENABLED: ${DEV_LOGIN_ENABLED:-true}
+      UPLOADS_DIR: /data/uploads
+    volumes:
+      - user_uploads:/data/uploads
     depends_on:
       mysql:
         condition: service_healthy
@@ -147,3 +150,4 @@ services:
 
 volumes:
   mysql_data:
+  user_uploads:

@@ -16,6 +16,10 @@ spring:
     properties:
       hibernate:
         format_sql: true
+  servlet:
+    multipart:
+      max-file-size: 5MB
+      max-request-size: 6MB
 
 slms:
   jwt:
@@ -26,6 +30,8 @@ slms:
   librarian-email: ${LIBRARIAN_EMAIL:admin@library.edu}
   # Demo/test logins without Google (student1@test.local, student2@test.local)
   dev-login-enabled: ${DEV_LOGIN_ENABLED:true}
+  uploads:
+    dir: ${UPLOADS_DIR:./uploads}
 
 springdoc:
   api-docs:

@@ -20,6 +20,14 @@ api.interceptors.request.use((config) => {
       // ignore corrupt storage
     }
   }
+  // Default JSON Content-Type breaks multipart registration uploads.
+  if (typeof FormData !== 'undefined' && config.data instanceof FormData) {
+    if (typeof config.headers.delete === 'function') {
+      config.headers.delete('Content-Type')
+    } else {
+      delete (config.headers as Record<string, unknown>)['Content-Type']
+    }
+  }
   return config
 })
 

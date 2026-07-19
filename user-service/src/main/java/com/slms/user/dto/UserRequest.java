@@ -6,7 +6,7 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 
 public record UserRequest(
-        @NotBlank String googleId,
+        String googleId,
         @NotBlank String fullName,
         @NotBlank @Email String email,
         String phone,
