@@ -1,0 +1,70 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: api-gateway
+  main:
+    web-application-type: reactive
+  cloud:
+    gateway:
+      default-filters:
+        - DedupeResponseHeader=Access-Control-Allow-Origin Access-Control-Allow-Credentials, RETAIN_UNIQUE
+      globalcors:
+        cors-configurations:
+          '[/**]':
+            allowedOriginPatterns: "*"
+            allowedMethods: "*"
+            allowedHeaders: "*"
+            allowCredentials: true
+      routes:
+        - id: auth-route
+          uri: ${USER_SERVICE_URL:http://localhost:8081}
+          predicates:
+            - Path=/auth/**
+        - id: user-route
+          uri: ${USER_SERVICE_URL:http://localhost:8081}
+          predicates:
+            - Path=/api/users/**
+        - id: shelf-route
+          uri: ${USER_SERVICE_URL:http://localhost:8081}
+          predicates:
+            - Path=/api/shelves/**
+        - id: book-route
+          uri: ${BOOK_SERVICE_URL:http://localhost:8082}
+          predicates:
+            - Path=/api/books/**
+        - id: category-route
+          uri: ${BOOK_SERVICE_URL:http://localhost:8082}
+          predicates:
+            - Path=/api/categories/**
+        - id: copy-route
+          uri: ${BOOK_SERVICE_URL:http://localhost:8082}
+          predicates:
+            - Path=/api/copies/**
+        - id: borrow-route
+          uri: ${BORROW_SERVICE_URL:http://localhost:8083}
+          predicates:
+            - Path=/api/borrow/**
+        - id: return-route
+          uri: ${BORROW_SERVICE_URL:http://localhost:8083}
+          predicates:
+            - Path=/api/return/**
+        - id: reservation-route
+          uri: ${BORROW_SERVICE_URL:http://localhost:8083}
+          predicates:
+            - Path=/api/reservations/**
+        - id: notification-route
+          uri: ${NOTIFICATION_SERVICE_URL:http://localhost:8084}
+          predicates:
+            - Path=/api/notifications/**
+
+slms:
+  jwt:
+    secret: ${JWT_SECRET:change-me-to-a-secure-secret-at-least-32-chars}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
