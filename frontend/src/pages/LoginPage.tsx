@@ -1,16 +1,24 @@
 import { GoogleLogin } from '@react-oauth/google'
-import { useState, type FormEvent } from 'react'
-import { Navigate, useNavigate } from 'react-router-dom'
+import { useEffect, useState, type FormEvent } from 'react'
+import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { registerStudent, TEST_STUDENTS } from '../api/auth'
 import { getErrorMessage } from '../api/client'
 import { useAuth } from '../auth/AuthContext'
+import { AuthLayout } from '../layouts/AuthLayout'
 
-type Tab = 'login' | 'register'
+type Mode = 'login' | 'register'
 
-export function LoginPage() {
+const fieldClass =
+  'w-full rounded-md border border-ink/12 bg-white px-3 py-2 text-sm text-ink placeholder:text-ink/40 outline-none transition focus:border-forest focus:ring-2 focus:ring-forest/20'
+
+const labelClass = 'mb-1 block text-xs font-semibold text-ink'
+
+export function LoginPage({ initialMode = 'login' }: { initialMode?: Mode }) {
   const { isAuthenticated, user, login, loginWithPassword, loginAsTestStudent } = useAuth()
   const navigate = useNavigate()
-  const [tab, setTab] = useState<Tab>('login')
+  const location = useLocation()
+  const mode: Mode = location.pathname === '/register' ? 'register' : initialMode
+
   const [error, setError] = useState<string | null>(null)
   const [success, setSuccess] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
@@ -23,6 +31,19 @@ export function LoginPage() {
     password: '',
   })
   const [slip, setSlip] = useState<File | null>(null)
+
+  useEffect(() => {
+    setError(null)
+    if (mode === 'register') setSuccess(null)
+  }, [mode])
+
+  useEffect(() => {
+    const state = location.state as { success?: string; email?: string } | null
+    if (!state?.success && !state?.email) return
+    if (state.success) setSuccess(state.success)
+    if (state.email) setLoginForm((f) => ({ ...f, email: state.email!, password: '' }))
+    navigate(location.pathname, { replace: true, state: null })
+  }, [location.state, location.pathname, navigate])
 
   if (isAuthenticated && user) {
     return <Navigate to={user.role === 'LIBRARIAN' ? '/librarian' : '/student'} replace />
@@ -62,8 +83,11 @@ export function LoginPage() {
         paymentSlip: slip,
       })
       setSuccess(message)
-      setTab('login')
       setLoginForm({ email: registerForm.email, password: '' })
+      navigate('/login', {
+        replace: true,
+        state: { success: message, email: registerForm.email },
+      })
     } catch (err) {
       setError(getErrorMessage(err, 'Registration failed'))
     } finally {
@@ -86,141 +110,70 @@ export function LoginPage() {
   }
 
   return (
-    <div className="book-spine-bg relative min-h-screen overflow-hidden text-paper">
-      <div className="absolute inset-0 bg-gradient-to-br from-forest/40 via-transparent to-ink/70" />
-      <div className="relative mx-auto flex min-h-screen max-w-5xl flex-col justify-center px-6 py-16">
-        <p className="animate-fade-up font-display text-6xl font-extrabold tracking-tight text-brass md:text-8xl">
-          SLMS
-        </p>
-        <h1 className="animate-fade-up-delay mt-4 max-w-xl font-display text-3xl font-semibold leading-tight text-paper md:text-4xl">
-          Smart Library Management
-        </h1>
-        <p className="animate-fade-up-delay-2 mt-4 max-w-lg text-lg text-mist/80">
-          Students register with email and a payment slip. Librarians sign in with Google.
-        </p>
+    <AuthLayout>
+      {mode === 'login' ? (
+        <>
+          <h1 className="font-display text-xl font-bold tracking-tight text-ink">
+            Login to your account
+          </h1>
+          <p className="mt-1 text-xs text-ink/55">
+            Students use email; librarians continue with Google.
+          </p>
 
-        <div className="animate-fade-up-delay-2 mt-10 grid max-w-3xl gap-6 lg:grid-cols-[1.2fr_0.9fr]">
-          <div className="rounded-xl border border-brass/30 bg-ink/45 p-5 backdrop-blur-sm">
-            <div className="mb-4 flex gap-2">
-              {(['login', 'register'] as const).map((value) => (
-                <button
-                  key={value}
-                  type="button"
-                  onClick={() => {
-                    setTab(value)
-                    setError(null)
-                    setSuccess(null)
-                  }}
-                  className={`rounded-lg px-3 py-1.5 text-sm font-semibold capitalize ${
-                    tab === value ? 'bg-brass text-ink' : 'bg-paper/10 text-paper'
-                  }`}
-                >
-                  {value}
-                </button>
-              ))}
+          <form className="mt-4 space-y-2.5" onSubmit={handlePasswordLogin}>
+            <div>
+              <label className={labelClass} htmlFor="login-email">
+                Email
+              </label>
+              <input
+                id="login-email"
+                required
+                type="email"
+                placeholder="Enter your email"
+                className={fieldClass}
+                value={loginForm.email}
+                onChange={(e) => setLoginForm((f) => ({ ...f, email: e.target.value }))}
+              />
             </div>
+            <div>
+              <label className={labelClass} htmlFor="login-password">
+                Password
+              </label>
+              <input
+                id="login-password"
+                required
+                type="password"
+                minLength={8}
+                placeholder="Enter your password"
+                className={fieldClass}
+                value={loginForm.password}
+                onChange={(e) => setLoginForm((f) => ({ ...f, password: e.target.value }))}
+              />
+            </div>
+            <button
+              type="submit"
+              disabled={loading}
+              className="w-full rounded-md bg-forest px-4 py-2.5 text-sm font-semibold text-paper transition hover:bg-forest-deep disabled:opacity-50"
+            >
+              {loading ? 'Signing in…' : 'Sign in as student'}
+            </button>
+          </form>
 
-            {tab === 'login' ? (
-              <form className="space-y-3" onSubmit={handlePasswordLogin}>
-                <input
-                  required
-                  type="email"
-                  placeholder="Email"
-                  className="w-full rounded-lg border border-mist/20 bg-ink/40 px-3 py-2 text-sm text-paper placeholder:text-mist/50"
-                  value={loginForm.email}
-                  onChange={(e) => setLoginForm((f) => ({ ...f, email: e.target.value }))}
-                />
-                <input
-                  required
-                  type="password"
-                  minLength={8}
-                  placeholder="Password"
-                  className="w-full rounded-lg border border-mist/20 bg-ink/40 px-3 py-2 text-sm text-paper placeholder:text-mist/50"
-                  value={loginForm.password}
-                  onChange={(e) => setLoginForm((f) => ({ ...f, password: e.target.value }))}
-                />
-                <button
-                  type="submit"
-                  disabled={loading}
-                  className="w-full rounded-lg bg-forest px-4 py-2.5 text-sm font-semibold text-paper disabled:opacity-50"
-                >
-                  {loading ? 'Signing in…' : 'Sign in as student'}
-                </button>
-              </form>
-            ) : (
-              <form className="space-y-3" onSubmit={handleRegister}>
-                <input
-                  required
-                  placeholder="Full name"
-                  className="w-full rounded-lg border border-mist/20 bg-ink/40 px-3 py-2 text-sm text-paper placeholder:text-mist/50"
-                  value={registerForm.fullName}
-                  onChange={(e) => setRegisterForm((f) => ({ ...f, fullName: e.target.value }))}
-                />
-                <div className="grid gap-3 sm:grid-cols-2">
-                  <input
-                    required
-                    type="number"
-                    min={10}
-                    max={120}
-                    placeholder="Age"
-                    className="w-full rounded-lg border border-mist/20 bg-ink/40 px-3 py-2 text-sm text-paper placeholder:text-mist/50"
-                    value={registerForm.age}
-                    onChange={(e) => setRegisterForm((f) => ({ ...f, age: e.target.value }))}
-                  />
-                  <input
-                    required
-                    placeholder="School / university"
-                    className="w-full rounded-lg border border-mist/20 bg-ink/40 px-3 py-2 text-sm text-paper placeholder:text-mist/50"
-                    value={registerForm.school}
-                    onChange={(e) => setRegisterForm((f) => ({ ...f, school: e.target.value }))}
-                  />
-                </div>
-                <input
-                  required
-                  type="email"
-                  placeholder="Email"
-                  className="w-full rounded-lg border border-mist/20 bg-ink/40 px-3 py-2 text-sm text-paper placeholder:text-mist/50"
-                  value={registerForm.email}
-                  onChange={(e) => setRegisterForm((f) => ({ ...f, email: e.target.value }))}
-                />
-                <input
-                  required
-                  type="password"
-                  minLength={8}
-                  placeholder="Password (min 8 characters)"
-                  className="w-full rounded-lg border border-mist/20 bg-ink/40 px-3 py-2 text-sm text-paper placeholder:text-mist/50"
-                  value={registerForm.password}
-                  onChange={(e) => setRegisterForm((f) => ({ ...f, password: e.target.value }))}
-                />
-                <label className="block text-sm text-mist/80">
-                  Payment slip (JPEG, PNG, or PDF)
-                  <input
-                    required
-                    type="file"
-                    accept="image/jpeg,image/png,application/pdf"
-                    className="mt-1 block w-full text-xs text-mist"
-                    onChange={(e) => setSlip(e.target.files?.[0] ?? null)}
-                  />
-                </label>
-                <button
-                  type="submit"
-                  disabled={loading}
-                  className="w-full rounded-lg bg-forest px-4 py-2.5 text-sm font-semibold text-paper disabled:opacity-50"
-                >
-                  {loading ? 'Submitting…' : 'Submit registration'}
-                </button>
-              </form>
-            )}
-
-            {success ? <p className="mt-3 text-sm text-brass">{success}</p> : null}
-            {error ? <p className="mt-3 text-sm text-brass">{error}</p> : null}
+          <div className="my-3 flex items-center gap-3">
+            <div className="h-px flex-1 bg-ink/10" />
+            <span className="text-[10px] font-medium uppercase tracking-wider text-ink/40">
+              or continue with
+            </span>
+            <div className="h-px flex-1 bg-ink/10" />
           </div>
 
-          <div className="space-y-4">
-            <div className="rounded-xl bg-paper/10 p-4 backdrop-blur-sm ring-1 ring-brass/30">
-              <p className="mb-3 text-xs uppercase tracking-[0.16em] text-brass">Librarian</p>
+          <div className="space-y-2.5">
+            <div>
+              <p className="mb-1.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-forest">
+                Librarian
+              </p>
               {loading ? (
-                <p className="text-sm text-mist">Working…</p>
+                <p className="text-sm text-ink/50">Working…</p>
               ) : (
                 <GoogleLogin
                   onSuccess={async (credentialResponse) => {
@@ -240,36 +193,167 @@ export function LoginPage() {
                     }
                   }}
                   onError={() => setError('Google sign-in was cancelled or failed')}
-                  theme="filled_black"
+                  theme="outline"
                   shape="rectangular"
                   text="signin_with"
-                  size="large"
-                  width="280"
+                  size="medium"
+                  width="360"
                 />
               )}
             </div>
 
-            <div className="rounded-xl border border-brass/30 bg-ink/40 p-4 backdrop-blur-sm">
-              <p className="text-xs uppercase tracking-[0.16em] text-brass">Demo students</p>
-              <p className="mt-1 text-sm text-mist/70">Pre-approved accounts · password `password123`</p>
-              <div className="mt-3 flex flex-col gap-2">
+            <div className="rounded-md border border-forest/15 bg-mist/60 p-2.5">
+              <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-forest">
+                Demo students
+              </p>
+              <p className="mt-0.5 text-[11px] text-ink/50">
+                Password <code className="text-danger">password123</code>
+              </p>
+              <div className="mt-2 grid grid-cols-2 gap-1.5">
                 {TEST_STUDENTS.map((student) => (
                   <button
                     key={student.email}
                     type="button"
                     disabled={loading}
                     onClick={() => handleTestLogin(student.email)}
-                    className="rounded-lg bg-paper/10 px-4 py-2.5 text-left text-sm font-semibold text-paper ring-1 ring-mist/20 transition hover:bg-paper/20 disabled:opacity-50"
+                    className="rounded-md border border-ink/10 bg-white px-2 py-1.5 text-left transition hover:border-forest/40 hover:bg-paper disabled:opacity-50"
                   >
-                    <span className="block">{student.label}</span>
-                    <span className="block text-xs font-normal text-mist/60">{student.email}</span>
+                    <span className="block truncate text-xs font-semibold text-ink">
+                      {student.label}
+                    </span>
+                    <span className="block truncate text-[10px] text-ink/45">{student.email}</span>
                   </button>
                 ))}
               </div>
             </div>
           </div>
-        </div>
-      </div>
-    </div>
+
+          {success ? <p className="mt-2 text-xs font-medium text-forest">{success}</p> : null}
+          {error ? <p className="mt-2 text-xs font-medium text-danger">{error}</p> : null}
+
+          <p className="mt-4 text-center text-xs text-ink/55">
+            New on our platform?{' '}
+            <Link to="/register" className="font-semibold text-forest hover:underline">
+              Create an account
+            </Link>
+          </p>
+        </>
+      ) : (
+        <>
+          <h1 className="font-display text-xl font-bold tracking-tight text-ink">
+            Create an account
+          </h1>
+          <p className="mt-1 text-xs text-ink/55">
+            Register as a student with your details and a payment slip.
+          </p>
+
+          <form className="mt-4 space-y-2.5" onSubmit={handleRegister}>
+            <div>
+              <label className={labelClass} htmlFor="reg-name">
+                Full name
+              </label>
+              <input
+                id="reg-name"
+                required
+                placeholder="Enter your full name"
+                className={fieldClass}
+                value={registerForm.fullName}
+                onChange={(e) => setRegisterForm((f) => ({ ...f, fullName: e.target.value }))}
+              />
+            </div>
+            <div className="grid gap-2.5 sm:grid-cols-2">
+              <div>
+                <label className={labelClass} htmlFor="reg-age">
+                  Age
+                </label>
+                <input
+                  id="reg-age"
+                  required
+                  type="number"
+                  min={10}
+                  max={120}
+                  placeholder="Age"
+                  className={fieldClass}
+                  value={registerForm.age}
+                  onChange={(e) => setRegisterForm((f) => ({ ...f, age: e.target.value }))}
+                />
+              </div>
+              <div>
+                <label className={labelClass} htmlFor="reg-school">
+                  School / university
+                </label>
+                <input
+                  id="reg-school"
+                  required
+                  placeholder="Your school"
+                  className={fieldClass}
+                  value={registerForm.school}
+                  onChange={(e) => setRegisterForm((f) => ({ ...f, school: e.target.value }))}
+                />
+              </div>
+            </div>
+            <div>
+              <label className={labelClass} htmlFor="reg-email">
+                Email
+              </label>
+              <input
+                id="reg-email"
+                required
+                type="email"
+                placeholder="Enter your email"
+                className={fieldClass}
+                value={registerForm.email}
+                onChange={(e) => setRegisterForm((f) => ({ ...f, email: e.target.value }))}
+              />
+            </div>
+            <div>
+              <label className={labelClass} htmlFor="reg-password">
+                Password
+              </label>
+              <input
+                id="reg-password"
+                required
+                type="password"
+                minLength={8}
+                placeholder="Min 8 characters"
+                className={fieldClass}
+                value={registerForm.password}
+                onChange={(e) => setRegisterForm((f) => ({ ...f, password: e.target.value }))}
+              />
+            </div>
+            <div>
+              <label className={labelClass} htmlFor="reg-slip">
+                Payment slip
+              </label>
+              <input
+                id="reg-slip"
+                required
+                type="file"
+                accept="image/jpeg,image/png,application/pdf"
+                className="block w-full text-xs text-ink/70 file:mr-2 file:rounded-md file:border-0 file:bg-forest/10 file:px-2.5 file:py-1.5 file:text-xs file:font-semibold file:text-forest"
+                onChange={(e) => setSlip(e.target.files?.[0] ?? null)}
+              />
+              <p className="mt-0.5 text-[10px] text-ink/45">JPEG, PNG, or PDF</p>
+            </div>
+            <button
+              type="submit"
+              disabled={loading}
+              className="w-full rounded-md bg-forest px-4 py-2.5 text-sm font-semibold text-paper transition hover:bg-forest-deep disabled:opacity-50"
+            >
+              {loading ? 'Submitting…' : 'Submit registration'}
+            </button>
+          </form>
+
+          {error ? <p className="mt-2 text-xs font-medium text-danger">{error}</p> : null}
+
+          <p className="mt-4 text-center text-xs text-ink/55">
+            Already have an account?{' '}
+            <Link to="/login" className="font-semibold text-forest hover:underline">
+              Login
+            </Link>
+          </p>
+        </>
+      )}
+    </AuthLayout>
   )
 }

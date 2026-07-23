@@ -1,4 +1,5 @@
 import { NavLink, Outlet } from 'react-router-dom'
+import campusLogo from '../assets/Campus Logo.png'
 import { useAuth } from '../auth/AuthContext'
 import { NotificationBell } from '../components/NotificationBell'
 
@@ -20,8 +21,13 @@ export function AppShell({
     <div className="min-h-screen bg-paper md:grid md:grid-cols-[240px_1fr]">
       <aside className="border-b border-forest/10 bg-ink text-mist md:min-h-screen md:border-b-0 md:border-r md:border-forest/20">
         <div className="px-5 py-6">
-          <p className="font-display text-2xl font-extrabold tracking-tight text-brass">SLMS</p>
-          <p className="mt-1 text-xs uppercase tracking-[0.18em] text-mist/60">{title}</p>
+          <div className="flex items-center gap-2.5">
+            <img src={campusLogo} alt="" className="h-9 w-9 object-contain" />
+            <p className="font-display text-lg font-extrabold leading-tight tracking-tight text-danger">
+              Horizon Library
+            </p>
+          </div>
+          <p className="mt-2 text-xs uppercase tracking-[0.18em] text-mist/60">{title}</p>
         </div>
         <nav className="flex gap-1 overflow-x-auto px-3 pb-4 md:flex-col md:overflow-visible">
           {nav.map((item) => (
