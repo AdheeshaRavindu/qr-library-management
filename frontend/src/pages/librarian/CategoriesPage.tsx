@@ -65,7 +65,7 @@ export function CategoriesPage() {
       {!query.data?.length ? (
         <EmptyState title="No categories" />
       ) : (
-        <ul className="divide-y divide-forest/10 rounded-xl border border-forest/10 bg-white">
+        <ul className="divide-y divide-forest/10 panel">
           {query.data.map((c) => (
             <li key={c.id} className="flex items-center justify-between px-4 py-3">
               <div>

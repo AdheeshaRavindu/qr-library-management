@@ -32,6 +32,7 @@ export function AppRoutes() {
   return (
     <Routes>
       <Route path="/login" element={<LoginPage />} />
+      <Route path="/register" element={<LoginPage initialMode="register" />} />
       <Route path="/" element={<HomeRedirect />} />
 
       <Route element={<ProtectedRoute role="STUDENT" />}>

@@ -34,7 +34,7 @@ export function NotificationsPage() {
           {query.data.map((n) => (
             <li
               key={n.id}
-              className="flex flex-wrap items-start justify-between gap-3 rounded-xl border border-forest/10 bg-white px-4 py-3"
+              className="flex flex-wrap items-start justify-between gap-3 panel px-4 py-3"
             >
               <div>
                 <div className="mb-1 flex items-center gap-2">

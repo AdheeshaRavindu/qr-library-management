@@ -94,7 +94,7 @@ export function NotificationBell() {
         aria-label={unreadCount ? `${unreadCount} unread desk notices` : 'Desk notices'}
         aria-expanded={open}
         onClick={() => setOpen((v) => !v)}
-        className={`relative flex h-11 w-11 items-center justify-center rounded-full bg-forest-deep text-brass shadow-[inset_0_0_0_2px_rgba(184,147,90,0.55)] ring-2 ring-brass/40 transition hover:ring-brass/70 ${
+        className={`relative flex h-10 w-10 items-center justify-center rounded-full bg-forest text-brass shadow-sm ring-2 ring-brass/35 transition hover:bg-forest-deep hover:ring-brass/60 ${
           unreadCount > 0 ? 'animate-desk-pulse' : ''
         }`}
       >
@@ -121,13 +121,13 @@ export function NotificationBell() {
       </button>
 
       {open ? (
-        <div className="absolute right-0 z-40 mt-3 w-[min(22rem,calc(100vw-2rem))] origin-top-right animate-slip-in overflow-hidden rounded-md border border-forest/15 bg-[#fbf7ef] shadow-[0_18px_40px_rgba(20,35,28,0.18)]">
+        <div className="absolute right-0 z-40 mt-3 w-[min(22rem,calc(100vw-2rem))] origin-top-right animate-slip-in overflow-hidden rounded-2xl border border-ink/8 bg-white shadow-lg shadow-ink/10">
           <div className="flex">
-            <div className="w-2 shrink-0 bg-gradient-to-b from-brass via-forest to-forest-deep" aria-hidden />
+            <div className="w-1.5 shrink-0 bg-gradient-to-b from-brass via-forest to-danger" aria-hidden />
             <div className="min-w-0 flex-1">
-              <header className="border-b border-dashed border-forest/20 px-4 py-3">
-                <p className="text-[10px] uppercase tracking-[0.22em] text-forest/55">Circulation desk</p>
-                <h2 className="font-display text-xl font-bold text-ink">Desk notices</h2>
+              <header className="border-b border-ink/8 px-4 py-3">
+                <p className="text-[10px] uppercase tracking-[0.22em] text-forest/70">Horizon Library</p>
+                <h2 className="font-display text-lg font-bold text-ink">Desk notices</h2>
               </header>
 
               <ul className="max-h-80 overflow-y-auto">
@@ -146,7 +146,7 @@ export function NotificationBell() {
                 )}
               </ul>
 
-              <footer className="border-t border-dashed border-forest/20 px-4 py-3">
+              <footer className="border-t border-ink/8 px-4 py-3">
                 {isStudent ? (
                   <Link
                     to="/student/notifications"

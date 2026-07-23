@@ -108,7 +108,7 @@ export function BooksPage() {
 
       {showForm ? (
         <form
-          className="mb-6 grid gap-3 rounded-xl border border-forest/10 bg-white p-4 sm:grid-cols-2"
+          className="mb-6 grid gap-3 panel p-4 sm:grid-cols-2"
           onSubmit={(e) => {
             e.preventDefault()
             createTitle.mutate()
@@ -263,7 +263,7 @@ function CopyRow({
   const canDelete = copy.status !== 'BORROWED'
 
   return (
-    <li className="rounded-xl border border-forest/10 bg-white p-4">
+    <li className="panel p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <p className="font-medium">{copy.copyCode}</p>
