@@ -1,5 +1,5 @@
 import { GoogleLogin } from '@react-oauth/google'
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { registerStudent, TEST_STUDENTS } from '../api/auth'
 import { getErrorMessage } from '../api/client'
@@ -7,6 +7,9 @@ import { useAuth } from '../auth/AuthContext'
 import { AuthLayout } from '../layouts/AuthLayout'
 
 type Mode = 'login' | 'register'
+
+/** Google Identity button max width is 400px — keep form in sync. */
+const GOOGLE_BTN_MAX_WIDTH = 400
 
 const fieldClass =
   'w-full rounded-md border border-ink/12 bg-white px-3 py-2 text-sm text-ink placeholder:text-ink/40 outline-none transition focus:border-forest focus:ring-2 focus:ring-forest/20'
@@ -18,6 +21,8 @@ export function LoginPage({ initialMode = 'login' }: { initialMode?: Mode }) {
   const navigate = useNavigate()
   const location = useLocation()
   const mode: Mode = location.pathname === '/register' ? 'register' : initialMode
+  const googleWrapRef = useRef<HTMLDivElement>(null)
+  const [googleWidth, setGoogleWidth] = useState(GOOGLE_BTN_MAX_WIDTH)
 
   const [error, setError] = useState<string | null>(null)
   const [success, setSuccess] = useState<string | null>(null)
@@ -44,6 +49,25 @@ export function LoginPage({ initialMode = 'login' }: { initialMode?: Mode }) {
     if (state.email) setLoginForm((f) => ({ ...f, email: state.email!, password: '' }))
     navigate(location.pathname, { replace: true, state: null })
   }, [location.state, location.pathname, navigate])
+
+  useEffect(() => {
+    if (mode !== 'login' || loading || isAuthenticated) return
+    const el = googleWrapRef.current
+    if (!el) return
+
+    const update = () => {
+      const next = Math.min(
+        GOOGLE_BTN_MAX_WIDTH,
+        Math.max(200, Math.floor(el.getBoundingClientRect().width)),
+      )
+      setGoogleWidth((prev) => (prev === next ? prev : next))
+    }
+
+    update()
+    const observer = new ResizeObserver(update)
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [mode, loading, isAuthenticated])
 
   if (isAuthenticated && user) {
     return <Navigate to={user.role === 'LIBRARIAN' ? '/librarian' : '/student'} replace />
@@ -175,30 +199,36 @@ export function LoginPage({ initialMode = 'login' }: { initialMode?: Mode }) {
               {loading ? (
                 <p className="text-sm text-ink/50">Working…</p>
               ) : (
-                <GoogleLogin
-                  onSuccess={async (credentialResponse) => {
-                    if (!credentialResponse.credential) {
-                      setError('Google did not return a credential')
-                      return
-                    }
-                    setLoading(true)
-                    setError(null)
-                    try {
-                      const authUser = await login(credentialResponse.credential)
-                      navigate(authUser.role === 'LIBRARIAN' ? '/librarian' : '/student')
-                    } catch (err) {
-                      setError(getErrorMessage(err, 'Google login failed'))
-                    } finally {
-                      setLoading(false)
-                    }
-                  }}
-                  onError={() => setError('Google sign-in was cancelled or failed')}
-                  theme="outline"
-                  shape="rectangular"
-                  text="signin_with"
-                  size="medium"
-                  width="360"
-                />
+                <div
+                  ref={googleWrapRef}
+                  className="google-signin-full w-full"
+                >
+                  <GoogleLogin
+                    key={googleWidth}
+                    onSuccess={async (credentialResponse) => {
+                      if (!credentialResponse.credential) {
+                        setError('Google did not return a credential')
+                        return
+                      }
+                      setLoading(true)
+                      setError(null)
+                      try {
+                        const authUser = await login(credentialResponse.credential)
+                        navigate(authUser.role === 'LIBRARIAN' ? '/librarian' : '/student')
+                      } catch (err) {
+                        setError(getErrorMessage(err, 'Google login failed'))
+                      } finally {
+                        setLoading(false)
+                      }
+                    }}
+                    onError={() => setError('Google sign-in was cancelled or failed')}
+                    theme="outline"
+                    shape="rectangular"
+                    text="signin_with"
+                    size="large"
+                    width={String(googleWidth)}
+                  />
+                </div>
               )}
             </div>
 

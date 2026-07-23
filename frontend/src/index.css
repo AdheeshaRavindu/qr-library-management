@@ -113,6 +113,14 @@ body {
   animation: auth-hero-zoom 18s ease-in-out infinite alternate;
 }
 
+/* Force Google Identity button wrapper to fill its measured container */
+.google-signin-full,
+.google-signin-full > div,
+.google-signin-full iframe {
+  width: 100% !important;
+  max-width: 100% !important;
+}
+
 .panel {
   border-radius: 1rem;
   border: 1px solid color-mix(in oklab, var(--color-ink) 8%, transparent);

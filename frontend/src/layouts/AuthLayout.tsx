@@ -30,7 +30,7 @@ export function AuthLayout({ children }: { children: ReactNode }) {
       </aside>
 
       <div className="flex min-h-0 w-full flex-1 flex-col justify-center overflow-y-auto px-5 py-4 sm:px-8 lg:w-[52%] lg:px-12 xl:px-16">
-        <div className="mx-auto w-full max-w-md">
+        <div className="mx-auto w-full max-w-[400px]">
           <div className="animate-fade-up mb-4 flex items-center gap-2.5">
             <img
               src={campusLogo}
