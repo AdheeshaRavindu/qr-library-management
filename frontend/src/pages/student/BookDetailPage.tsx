@@ -55,7 +55,7 @@ export function BookDetailPage() {
         }
       />
 
-      <div className="max-w-2xl space-y-4 rounded-xl border border-forest/10 bg-white p-6 animate-fade-up">
+      <div className="max-w-2xl space-y-4 panel p-6 animate-fade-up">
         <dl className="grid gap-3 text-sm sm:grid-cols-2">
           <Field label="ISBN" value={b.isbn} />
           <Field label="Category" value={b.categoryName || '—'} />

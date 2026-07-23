@@ -63,7 +63,7 @@ export function ScanBorrowPage() {
 
       <div className="grid gap-6 lg:grid-cols-2">
         <div className="space-y-5">
-          <section className="rounded-xl border border-forest/10 bg-white p-4">
+          <section className="panel p-4">
             <h2 className="font-display text-lg text-ink">1. Enter QR token</h2>
             <p className="mt-1 text-xs text-ink/55">
               On Books → Add copy, copy the QR text (e.g. COPY-E7073E4AB101) and paste it here.
@@ -92,7 +92,7 @@ export function ScanBorrowPage() {
             </form>
           </section>
 
-          <section className="rounded-xl border border-forest/10 bg-white p-4">
+          <section className="panel p-4">
             <h2 className="font-display text-lg text-ink">2. Or use camera</h2>
             <p className="mb-3 mt-1 text-xs text-ink/55">
               Click Start camera and allow permission when the browser asks.
@@ -106,7 +106,7 @@ export function ScanBorrowPage() {
           </section>
         </div>
 
-        <div className="rounded-xl border border-forest/10 bg-white p-5">
+        <div className="panel p-5">
           <h2 className="mb-3 font-display text-lg text-ink">Checkout</h2>
           {!copy ? (
             <p className="text-sm text-ink/60">

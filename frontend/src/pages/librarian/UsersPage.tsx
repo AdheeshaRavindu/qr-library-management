@@ -54,7 +54,7 @@ export function UsersPage() {
         title="Library users"
         subtitle="Approve registrations, review payment slips, and inspect borrowing activity."
       />
-      <div className="mb-5 grid gap-3 rounded-xl border border-forest/10 bg-white p-4 md:grid-cols-3">
+      <div className="mb-5 grid gap-3 panel p-4 md:grid-cols-3">
         <input
           className="rounded-lg border border-forest/20 px-3 py-2 text-sm md:col-span-1"
           placeholder="Search name, email, school, or ID"
@@ -85,7 +85,7 @@ export function UsersPage() {
       {!rows.length ? (
         <EmptyState title="No users match these filters" />
       ) : (
-        <div className="overflow-x-auto rounded-xl border border-forest/10 bg-white">
+        <div className="overflow-x-auto panel">
           <table className="min-w-full text-left text-sm">
             <thead className="bg-mist/60 text-ink/70">
               <tr>

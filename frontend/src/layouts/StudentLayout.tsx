@@ -1,14 +1,25 @@
-import { AppShell } from './AppShell'
+import { AppShell, type NavSection } from './AppShell'
 
-const nav = [
-  { to: '/student', label: 'Dashboard' },
-  { to: '/student/books', label: 'Search books' },
-  { to: '/student/borrowed', label: 'Borrowed' },
-  { to: '/student/reservations', label: 'Reservations' },
-  { to: '/student/notifications', label: 'Notifications' },
-  { to: '/student/profile', label: 'Profile' },
+const sections: NavSection[] = [
+  {
+    title: 'Main menu',
+    items: [
+      { to: '/student', label: 'Dashboard', icon: 'overview', end: true },
+      { to: '/student/books', label: 'Search books', icon: 'books' },
+      { to: '/student/borrowed', label: 'Borrowed', icon: 'borrowed' },
+      { to: '/student/reservations', label: 'Reservations', icon: 'reservations' },
+    ],
+  },
+  {
+    title: 'Updates',
+    items: [{ to: '/student/notifications', label: 'Notifications', icon: 'notifications' }],
+  },
+  {
+    title: 'Account',
+    items: [{ to: '/student/profile', label: 'Profile', icon: 'profile' }],
+  },
 ]
 
 export function StudentLayout() {
-  return <AppShell title="Student" nav={nav} />
+  return <AppShell title="Student" sections={sections} />
 }

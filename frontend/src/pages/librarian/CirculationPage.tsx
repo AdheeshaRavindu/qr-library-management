@@ -38,7 +38,7 @@ export function CirculationPage() {
   return (
     <div>
       <PageHeader title="Circulation" subtitle="Search active loans and completed returns from one desk." />
-      <div className="mb-5 grid gap-3 rounded-xl border border-forest/10 bg-white p-4 md:grid-cols-3">
+      <div className="mb-5 grid gap-3 panel p-4 md:grid-cols-3">
         <input className="rounded-lg border border-forest/20 px-3 py-2 text-sm md:col-span-2" placeholder="Search title, author, borrower, copy, or record ID" value={search} onChange={(event) => setSearch(event.target.value)} />
         <select className="rounded-lg border border-forest/20 px-3 py-2 text-sm" value={status} onChange={(event) => setStatus(event.target.value as typeof status)}>
           <option value="">All circulation</option>
@@ -53,7 +53,7 @@ export function CirculationPage() {
         <input aria-label="Borrowed to" type="date" className="rounded-lg border border-forest/20 px-3 py-2 text-sm" value={to} onChange={(event) => setTo(event.target.value)} />
       </div>
       {!rows.length ? <EmptyState title="No circulation records match these filters" /> : (
-        <div className="overflow-x-auto rounded-xl border border-forest/10 bg-white">
+        <div className="overflow-x-auto panel">
           <table className="min-w-full text-left text-sm">
             <thead className="bg-mist/60 text-ink/70"><tr>
               <th className="px-4 py-3 font-medium">Book / copy</th><th className="px-4 py-3 font-medium">Borrower</th>

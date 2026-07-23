@@ -91,7 +91,7 @@ export function ShelvesPage() {
       {!query.data?.length ? (
         <EmptyState title="No shelves" />
       ) : (
-        <div className="overflow-x-auto rounded-xl border border-forest/10 bg-white">
+        <div className="overflow-x-auto panel">
           <table className="min-w-full text-left text-sm">
             <thead className="bg-mist/60 text-ink/70">
               <tr>

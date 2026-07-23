@@ -76,7 +76,7 @@ export function LibrarianReservationsPage() {
           </button>
         }
       />
-      <div className="mb-5 grid gap-3 rounded-xl border border-forest/10 bg-white p-4 md:grid-cols-3">
+      <div className="mb-5 grid gap-3 panel p-4 md:grid-cols-3">
         <input
           className="rounded-lg border border-forest/20 px-3 py-2 text-sm md:col-span-2"
           placeholder="Search title, author, user, email, or ID"
@@ -118,7 +118,7 @@ export function LibrarianReservationsPage() {
           hint={showAll ? undefined : 'Toggle “Show all” to see fulfilled or cancelled history.'}
         />
       ) : (
-        <div className="overflow-x-auto rounded-xl border border-forest/10 bg-white">
+        <div className="overflow-x-auto panel">
           <table className="min-w-full text-left text-sm">
             <thead className="bg-mist/60 text-ink/70">
               <tr>

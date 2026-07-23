@@ -112,3 +112,18 @@ body {
 .auth-hero-image {
   animation: auth-hero-zoom 18s ease-in-out infinite alternate;
 }
+
+.panel {
+  border-radius: 1rem;
+  border: 1px solid color-mix(in oklab, var(--color-ink) 8%, transparent);
+  background: white;
+  box-shadow: 0 1px 2px color-mix(in oklab, var(--color-ink) 5%, transparent);
+}
+
+.panel-muted {
+  border-radius: 1rem;
+  border: 1px solid color-mix(in oklab, var(--color-ink) 8%, transparent);
+  background: white;
+  padding: 1rem;
+  box-shadow: 0 1px 2px color-mix(in oklab, var(--color-ink) 5%, transparent);
+}
