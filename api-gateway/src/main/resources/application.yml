@@ -6,14 +6,23 @@ spring:
     name: api-gateway
   main:
     web-application-type: reactive
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
   cloud:
     gateway:
       default-filters:
         - DedupeResponseHeader=Access-Control-Allow-Origin Access-Control-Allow-Credentials, RETAIN_UNIQUE
+        - name: RequestRateLimiter
+          args:
+            rate-limiter: "#{@redisRateLimiter}"
+            key-resolver: "#{@ipKeyResolver}"
       globalcors:
         cors-configurations:
           '[/**]':
-            allowedOriginPatterns: "*"
+            allowedOriginPatterns:
+              - "http://localhost:5173"
             allowedMethods: "*"
             allowedHeaders: "*"
             allowCredentials: true
@@ -60,6 +69,7 @@ spring:
             - Path=/api/notifications/**
 
 slms:
+  api-key: ${SLMS_API_KEY:change-me-slms-api-key}
   jwt:
     secret: ${JWT_SECRET:change-me-to-a-secure-secret-at-least-32-chars}
 

@@ -2,6 +2,7 @@ package com.slms.notification.client;
 
 import com.slms.common.dto.ApiResponse;
 import com.slms.common.enums.UserRole;
+import com.slms.common.security.SecurityConstants;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.stereotype.Component;
@@ -14,8 +15,13 @@ public class UserServiceClient {
 
     private final WebClient webClient;
 
-    public UserServiceClient(@Value("${slms.user-service-url}") String userServiceUrl) {
-        this.webClient = WebClient.builder().baseUrl(userServiceUrl).build();
+    public UserServiceClient(
+            @Value("${slms.user-service-url}") String userServiceUrl,
+            @Value("${slms.api-key}") String apiKey) {
+        this.webClient = WebClient.builder()
+                .baseUrl(userServiceUrl)
+                .defaultHeader(SecurityConstants.API_KEY_HEADER, apiKey)
+                .build();
     }
 
     public List<Long> librarianIds() {

@@ -1,25 +1,38 @@
 # Smart Library Management System (SLMS)
 
-Microservices-based library management system with Google OAuth login, JWT-secured APIs, QR-based book copy tracking, borrow/reservation workflows, RabbitMQ notifications, and a React web UI.
+Microservices-based library management system with Google OAuth 2.0 login, JWT-secured API Gateway, per-service API key enforcement, Redis rate limiting, QR-based book copy tracking, borrow/reservation workflows, RabbitMQ notifications, and a React web UI.
 
 ## Architecture
 
+```text
+Browser (http://localhost:5173)
+        |  Authorization: Bearer <JWT>
+        v
+API Gateway :8080  -- CORS (localhost:5173) -- Rate limit (Redis) -- inject X-API-Key
+        |
+        +-- user-service :8081      (users_db)
+        +-- book-service :8082      (books_db)
+        +-- borrow-service :8083    (borrow_db) --WebClient+API key--> user/book
+        +-- notification-service :8084 (notification_db) <-- RabbitMQ events
+```
+
 | Service | Port | Responsibility |
 |---|---|---|
-| API Gateway | 8080 | Routing, JWT validation |
-| User Service | 8081 | Google OAuth, users, shelves |
+| API Gateway | 8080 | Routing, OAuth/JWT validation, CORS, rate limiting, API key injection |
+| User Service | 8081 | Google OAuth token verify, users, shelves, student registration |
 | Book Service | 8082 | Titles, copies, categories, QR codes |
-| Borrow Service | 8083 | Borrow, return, reservations |
+| Borrow Service | 8083 | Borrow, return, reservations, overdue |
 | Notification Service | 8084 | Event-driven in-app notifications |
+| Redis | 6379 | Gateway rate-limit counters |
+| MySQL | 3306 | Four databases (`users_db`, `books_db`, `borrow_db`, `notification_db`) |
+| RabbitMQ | 5672 / 15672 | Borrow/return/reservation events |
 | React Frontend | 5173 | Student + librarian UI |
 
 ## Prerequisites
 
-- Java 21
-- Maven 3.9+
-- Node.js 20+ (for frontend)
-- Docker & Docker Compose (for full stack)
+- Docker & Docker Compose (recommended)
 - Google OAuth Client ID (Web application)
+- Optional for local JARs: Java 21, Maven 3.9+, Node.js 20+, MySQL, RabbitMQ, Redis
 
 ## Quick Start (Docker)
 
@@ -29,28 +42,98 @@ Microservices-based library management system with Google OAuth login, JWT-secur
 cp .env.example .env
 ```
 
-2. Set `GOOGLE_CLIENT_ID` and optionally `LIBRARIAN_EMAIL` in `.env`.
+2. Set at least:
+   - `GOOGLE_CLIENT_ID`
+   - `LIBRARIAN_EMAIL` (optional)
+   - `SLMS_API_KEY` (shared microservice key)
+   - `JWT_SECRET` (min 32 characters)
 
-3. Start all services (backend + UI):
+3. Start the full stack:
 
 ```bash
 docker compose up --build
 ```
 
-4. Open the app:
+4. Open:
    - **UI:** http://localhost:5173  
    - **API Gateway:** http://localhost:8080  
-   - **RabbitMQ UI:** http://localhost:15672 (guest/guest)
+   - **RabbitMQ UI:** http://localhost:15672 (`guest` / `guest`)
 
-After changing `GOOGLE_CLIENT_ID` in `.env`, rebuild the frontend so Vite picks it up:
+After changing `GOOGLE_CLIENT_ID`, rebuild the frontend image:
 
 ```bash
 docker compose up --build frontend
 ```
 
+## OAuth 2.0 Authentication
+
+1. Frontend uses Google Identity Services (OAuth 2.0) to obtain a Google **ID token**.
+2. Client calls `POST /auth/google` on the gateway with `{ "idToken": "..." }`.
+3. User service verifies the token against `GOOGLE_CLIENT_ID`, creates/updates the user, and issues an application **JWT**.
+4. Client sends `Authorization: Bearer <jwt>` on all `/api/**` requests through the gateway.
+5. Gateway validates the JWT and forwards `X-User-Id` / `X-User-Email` / `X-User-Role` plus the shared `X-API-Key` to microservices.
+
+Students may also use email/password registration + librarian approval (`POST /auth/register`, `POST /auth/login`).
+
+First Google/dev user matching `LIBRARIAN_EMAIL` receives the `LIBRARIAN` role.
+
+## API Key Security
+
+Every microservice rejects requests without a valid API key (except health and Swagger UI assets).
+
+| Context | Header |
+|---|---|
+| Via API Gateway (browser / Postman) | Gateway injects `X-API-Key` automatically; client only needs JWT |
+| Direct call to `:8081`–`:8084` or Swagger "Authorize" | `X-API-Key: <SLMS_API_KEY from .env>` |
+
+Default demo key (override in `.env`):
+
+```text
+X-API-Key: change-me-slms-api-key
+```
+
+Inter-service WebClients (borrow → user/book, notification → user) also send this header.
+
+## Rate Limiting
+
+Gateway uses Spring Cloud Gateway `RequestRateLimiter` backed by Redis, keyed by client IP.
+
+Defaults (override via `.env`):
+
+- `RATE_LIMIT_REPLENISH=20` (tokens per second)
+- `RATE_LIMIT_BURST=40`
+
+Exceeding the limit returns **HTTP 429**.
+
+## CORS
+
+Gateway CORS allows origin `http://localhost:5173` only (the Dockerized UI).
+
+## Test Credentials
+
+| Account | How to login |
+|---|---|
+| Librarian | Google account matching `LIBRARIAN_EMAIL` |
+| Test Student One | Email `student1@test.local` / password `password123` |
+| Test Student Two | Email `student2@test.local` / password `password123` |
+| Dev login (if enabled) | `POST /auth/dev-login` with `{ "email": "student1@test.local" }` |
+
+## Swagger / OpenAPI
+
+Interactive docs (use **Authorize** → enter `X-API-Key`):
+
+| Service | Swagger UI |
+|---|---|
+| User | http://localhost:8081/swagger-ui.html |
+| Book | http://localhost:8082/swagger-ui.html |
+| Borrow | http://localhost:8083/swagger-ui.html |
+| Notification | http://localhost:8084/swagger-ui.html |
+
+OpenAPI JSON: `http://localhost:808x/v3/api-docs`
+
 ## Frontend (React) — local development
 
-For UI-only work with HMR, run Vite locally while Docker provides the API:
+For UI HMR while Docker runs the API:
 
 ```bash
 cd frontend
@@ -60,90 +143,37 @@ npm install
 npm run dev
 ```
 
-Open http://localhost:5173
-
-In [Google Cloud Console](https://console.cloud.google.com/) → Credentials → your OAuth Web client, add:
+In [Google Cloud Console](https://console.cloud.google.com/) → Credentials → OAuth Web client:
 
 - **Authorized JavaScript origins:** `http://localhost:5173`
 - **Authorized redirect URIs:** `http://localhost:5173` (if required)
-
-Login with Google. The account matching `LIBRARIAN_EMAIL` becomes a librarian; others are students.
-
-**Test student logins** (no Google, for demos): on the login page use:
-
-| Account | Email |
-|---|---|
-| Test Student One | `student1@test.local` |
-| Test Student Two | `student2@test.local` |
-
-These are seeded automatically and available via `POST /auth/dev-login` when `DEV_LOGIN_ENABLED=true`.
 
 ### Frontend routes
 
 | Role | Routes |
 |---|---|
 | Student | Dashboard, search, book detail/reserve, borrowed, reservations, notifications, profile |
-| Librarian | Dashboard, books/copies + QR, categories, shelves, scan borrow, scan return, reservations, overdue |
+| Librarian | Dashboard, books/copies + QR, categories, shelves, scan borrow, scan return, reservations, overdue, users |
 
 ## Local Development (without Docker)
 
-1. Start MySQL and RabbitMQ locally.
+1. Start MySQL, RabbitMQ, and Redis locally.
 2. Run MySQL init script: `docker/mysql/init.sql`
-3. Build all modules:
+3. Export `SLMS_API_KEY`, `JWT_SECRET`, `REDIS_HOST`, etc.
+4. Build: `mvn clean package -DskipTests`
+5. Start each JAR (user, book, borrow, notification, api-gateway).
 
-```bash
-mvn clean package -DskipTests
-```
+## Demo Flow (via Gateway)
 
-4. Start each service in separate terminals:
-
-```bash
-java -jar user-service/target/user-service-1.0.0-SNAPSHOT.jar
-java -jar book-service/target/book-service-1.0.0-SNAPSHOT.jar
-java -jar borrow-service/target/borrow-service-1.0.0-SNAPSHOT.jar
-java -jar notification-service/target/notification-service-1.0.0-SNAPSHOT.jar
-java -jar api-gateway/target/api-gateway-1.0.0-SNAPSHOT.jar
-```
-
-## Authentication Flow
-
-1. Client obtains Google ID token from Google Sign-In.
-2. `POST /auth/google` with body `{ "idToken": "<google-id-token>" }`
-3. Receive application JWT in response.
-4. Send `Authorization: Bearer <jwt>` on all `/api/**` requests via gateway.
-
-First user matching `LIBRARIAN_EMAIL` gets `LIBRARIAN` role; others get `STUDENT`.
-
-## Demo Flow
-
-1. Login with Google → get JWT
-2. Create category: `POST /api/categories`
-3. Create book title: `POST /api/books`
-4. Create physical copy: `POST /api/books/{titleId}/copies`
-5. Scan QR: `GET /api/copies/scan/COPY-{id}`
-6. Borrow: `POST /api/borrow` with `{ "copyId": 1, "userId": 2 }`
-7. Reserve title: `POST /api/reservations` with `{ "titleId": 1, "userId": 3 }`
-8. Return: `POST /api/return` with `{ "copyId": 1 }`
-9. Check notifications: `GET /api/notifications?userId=3`
-
-## Key API Endpoints
-
-- `POST /auth/google` — Google login
-- `GET/POST /api/users` — User management
-- `GET/POST /api/shelves` — Shelf management
-- `GET/POST /api/books` — Book title catalog
-- `POST /api/books/{titleId}/copies` — Add physical copy + QR
-- `GET /api/copies/scan/{qrToken}` — QR scan lookup
-- `POST /api/borrow` — Borrow copy (supports `Idempotency-Key` header)
-- `POST /api/return` — Return copy
-- `POST /api/reservations` — Reserve title
-- `GET /api/notifications?userId=` — User notifications
-
-## Swagger
-
-Each service exposes Swagger UI on its own port, e.g.:
-- User: http://localhost:8081/swagger-ui.html
-- Book: http://localhost:8082/swagger-ui.html
+1. Login → JWT  
+2. `POST /api/categories`  
+3. `POST /api/books`  
+4. `POST /api/books/{titleId}/copies`  
+5. `GET /api/copies/scan/COPY-{id}`  
+6. `POST /api/borrow`  
+7. `POST /api/reservations`  
+8. `POST /api/return`  
+9. `GET /api/notifications?userId=`
 
 ## Project Structure
 
@@ -154,6 +184,8 @@ Each service exposes Swagger UI on its own port, e.g.:
 ├── common-library/
 ├── notification-service/
 ├── user-service/
+├── frontend/
+├── docs/
 ├── docker/
 ├── docker-compose.yml
 └── .env.example
@@ -161,10 +193,15 @@ Each service exposes Swagger UI on its own port, e.g.:
 
 ## Environment Variables
 
-See [.env.example](.env.example) for all supported variables.
+See [.env.example](.env.example). Important keys: `JWT_SECRET`, `SLMS_API_KEY`, `GOOGLE_CLIENT_ID`, `LIBRARIAN_EMAIL`, `RATE_LIMIT_REPLENISH`, `RATE_LIMIT_BURST`.
+
+## Report outline
+
+See [docs/REPORT_OUTLINE.md](docs/REPORT_OUTLINE.md) for the coursework report structure and contribution matrix.
 
 ## Notes
 
 - Each microservice owns its own MySQL database schema.
 - QR codes identify **physical copies** (`BookCopy`), not catalog titles.
 - Borrow/reservation events are published to RabbitMQ and consumed by the notification service.
+- Prefer calling APIs through the gateway (`:8080`); direct service ports require `X-API-Key`.

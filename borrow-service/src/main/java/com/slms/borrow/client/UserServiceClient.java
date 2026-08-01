@@ -1,6 +1,7 @@
 package com.slms.borrow.client;
 
 import com.slms.common.dto.ApiResponse;
+import com.slms.common.security.SecurityConstants;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.stereotype.Component;
@@ -11,8 +12,13 @@ public class UserServiceClient {
 
     private final WebClient webClient;
 
-    public UserServiceClient(@Value("${slms.services.user-service-url}") String baseUrl) {
-        this.webClient = WebClient.builder().baseUrl(baseUrl).build();
+    public UserServiceClient(
+            @Value("${slms.services.user-service-url}") String baseUrl,
+            @Value("${slms.api-key}") String apiKey) {
+        this.webClient = WebClient.builder()
+                .baseUrl(baseUrl)
+                .defaultHeader(SecurityConstants.API_KEY_HEADER, apiKey)
+                .build();
     }
 
     public UserInfo getUser(Long userId) {

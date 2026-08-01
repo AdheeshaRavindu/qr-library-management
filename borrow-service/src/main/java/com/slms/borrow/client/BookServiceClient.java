@@ -2,6 +2,7 @@ package com.slms.borrow.client;
 
 import com.slms.common.dto.ApiResponse;
 import com.slms.common.enums.BookCopyStatus;
+import com.slms.common.security.SecurityConstants;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.stereotype.Component;
@@ -12,8 +13,13 @@ public class BookServiceClient {
 
     private final WebClient webClient;
 
-    public BookServiceClient(@Value("${slms.services.book-service-url}") String baseUrl) {
-        this.webClient = WebClient.builder().baseUrl(baseUrl).build();
+    public BookServiceClient(
+            @Value("${slms.services.book-service-url}") String baseUrl,
+            @Value("${slms.api-key}") String apiKey) {
+        this.webClient = WebClient.builder()
+                .baseUrl(baseUrl)
+                .defaultHeader(SecurityConstants.API_KEY_HEADER, apiKey)
+                .build();
     }
 
     public CopyInfo getCopy(Long copyId) {
