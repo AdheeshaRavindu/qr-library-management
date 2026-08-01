@@ -31,18 +31,26 @@ cp .env.example .env
 
 2. Set `GOOGLE_CLIENT_ID` and optionally `LIBRARIAN_EMAIL` in `.env`.
 
-3. Start all services:
+3. Start all services (backend + UI):
 
 ```bash
 docker compose up --build
 ```
 
-4. API Gateway: http://localhost:8080  
-   RabbitMQ UI: http://localhost:15672 (guest/guest)
+4. Open the app:
+   - **UI:** http://localhost:5173  
+   - **API Gateway:** http://localhost:8080  
+   - **RabbitMQ UI:** http://localhost:15672 (guest/guest)
 
-## Frontend (React)
+After changing `GOOGLE_CLIENT_ID` in `.env`, rebuild the frontend so Vite picks it up:
 
-With the backend running (Docker or local JARs):
+```bash
+docker compose up --build frontend
+```
+
+## Frontend (React) — local development
+
+For UI-only work with HMR, run Vite locally while Docker provides the API:
 
 ```bash
 cd frontend
