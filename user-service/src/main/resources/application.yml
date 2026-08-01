@@ -22,6 +22,7 @@ spring:
       max-request-size: 6MB
 
 slms:
+  api-key: ${SLMS_API_KEY:change-me-slms-api-key}
   jwt:
     secret: ${JWT_SECRET:change-me-to-a-secure-secret-at-least-32-chars}
     expiration-ms: ${JWT_EXPIRATION_MS:86400000}

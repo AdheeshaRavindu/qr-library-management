@@ -1,0 +1,24 @@
+---
+description: Current developer's assignment ownership (Member 3) for this repo
+alwaysApply: true
+---
+
+# Member 3 ownership (this project only)
+
+The current developer on this machine owns **Member 3** for the team assignment.
+
+## Primary ownership
+
+- **borrow-service** — borrow, return, reservations, overdue, circulation records/user-stats
+- **notification-service** — in-app notifications driven by borrow/return/reservation events (RabbitMQ)
+
+## Related frontend (when touching UI for this scope)
+
+- Librarian: scan borrow, scan return, reservations, overdue, circulation
+- Student: borrowed books, reservations, notifications
+
+## Out of scope unless asked
+
+- Do not take over **user-service** / auth / shelves / approval (Member 1)
+- Do not take over **book-service** / categories / copies / QR catalog (Member 2)
+- Shared pieces (api-gateway, docker-compose, cross-cutting fixes) only when needed for Member 3 features or explicitly requested
