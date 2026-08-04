@@ -57,13 +57,22 @@ export function CategoriesPage() {
           value={description}
           onChange={(e) => setDescription(e.target.value)}
         />
-        <button type="submit" className="rounded-lg bg-forest px-4 py-2 text-sm font-semibold text-paper">
-          Add
+        <button
+          type="submit"
+          disabled={create.isPending}
+          className="rounded-lg bg-forest px-4 py-2 text-sm font-semibold text-paper disabled:opacity-50"
+        >
+          {create.isPending ? 'Adding…' : 'Add'}
         </button>
       </form>
 
-      {!query.data?.length ? (
-        <EmptyState title="No categories" />
+      {query.isLoading ? (
+        <p className="text-sm text-ink/60">Loading categories…</p>
+      ) : !query.data?.length ? (
+        <EmptyState
+          title="No categories"
+          hint="Add a category to organize titles. Titles can still be created without one."
+        />
       ) : (
         <ul className="divide-y divide-forest/10 panel">
           {query.data.map((c) => (
@@ -74,8 +83,13 @@ export function CategoriesPage() {
               </div>
               <button
                 type="button"
-                onClick={() => remove.mutate(c.id)}
-                className="text-sm font-semibold text-danger"
+                disabled={remove.isPending}
+                onClick={() => {
+                  if (window.confirm(`Delete category “${c.name}”? This cannot be undone.`)) {
+                    remove.mutate(c.id)
+                  }
+                }}
+                className="text-sm font-semibold text-danger hover:underline disabled:opacity-40"
               >
                 Delete
               </button>

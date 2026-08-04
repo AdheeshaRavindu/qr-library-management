@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useState } from 'react'
+import { useState, type MouseEvent } from 'react'
+import { Link } from 'react-router-dom'
 import { STORAGE_KEY } from '../../api/client'
 import { copyQrUrl, createBook, createCopy, deleteCopy, getCopies, searchBooks } from '../../api/books'
 import { listCategories, listShelves } from '../../api/catalog'
@@ -10,11 +11,17 @@ import { StatusBadge } from '../../components/StatusBadge'
 import { useToast } from '../../components/Toast'
 import type { BookCopy, BookTitle } from '../../types/api'
 
+const PAGE_SIZE = 10
+
 export function BooksPage() {
   const toast = useToast()
   const qc = useQueryClient()
   const [selected, setSelected] = useState<BookTitle | null>(null)
   const [showForm, setShowForm] = useState(false)
+  const [titleFilter, setTitleFilter] = useState('')
+  const [authorFilter, setAuthorFilter] = useState('')
+  const [isbnFilter, setIsbnFilter] = useState('')
+  const [page, setPage] = useState(0)
   const [form, setForm] = useState({
     isbn: '',
     title: '',
@@ -26,8 +33,15 @@ export function BooksPage() {
   })
 
   const books = useQuery({
-    queryKey: ['librarian-books'],
-    queryFn: () => searchBooks({ page: 0, size: 50 }),
+    queryKey: ['librarian-books', titleFilter, authorFilter, isbnFilter, page],
+    queryFn: () =>
+      searchBooks({
+        title: titleFilter || undefined,
+        author: authorFilter || undefined,
+        isbn: isbnFilter || undefined,
+        page,
+        size: PAGE_SIZE,
+      }),
   })
   const categories = useQuery({ queryKey: ['categories'], queryFn: listCategories })
   const shelves = useQuery({ queryKey: ['shelves'], queryFn: listShelves })
@@ -90,6 +104,10 @@ export function BooksPage() {
     onError: (err) => toast.push(getErrorMessage(err), 'error'),
   })
 
+  const resetPage = () => setPage(0)
+  const totalPages = Math.max(1, books.data?.totalPages ?? 1)
+  const noCategories = categories.isSuccess && !categories.data?.length
+
   return (
     <div>
       <PageHeader
@@ -105,6 +123,16 @@ export function BooksPage() {
           </button>
         }
       />
+
+      {noCategories ? (
+        <div className="mb-4 rounded-lg border border-brass/40 bg-mist/50 px-4 py-3 text-sm text-ink/80">
+          No categories yet —{' '}
+          <Link to="/librarian/categories" className="font-semibold text-forest hover:underline">
+            add one under Categories
+          </Link>
+          . Titles can still be saved with no category.
+        </div>
+      ) : null}
 
       {showForm ? (
         <form
@@ -152,32 +180,104 @@ export function BooksPage() {
         </form>
       ) : null}
 
+      <div className="mb-4 grid gap-3 sm:grid-cols-3">
+        <input
+          className="rounded-lg border border-forest/20 bg-white px-3 py-2 text-sm outline-none focus:border-forest"
+          placeholder="Title (contains)"
+          value={titleFilter}
+          onChange={(e) => {
+            resetPage()
+            setTitleFilter(e.target.value)
+          }}
+        />
+        <input
+          className="rounded-lg border border-forest/20 bg-white px-3 py-2 text-sm outline-none focus:border-forest"
+          placeholder="Author (contains)"
+          value={authorFilter}
+          onChange={(e) => {
+            resetPage()
+            setAuthorFilter(e.target.value)
+          }}
+        />
+        <input
+          className="rounded-lg border border-forest/20 bg-white px-3 py-2 text-sm outline-none focus:border-forest"
+          placeholder="ISBN (exact)"
+          value={isbnFilter}
+          onChange={(e) => {
+            resetPage()
+            setIsbnFilter(e.target.value)
+          }}
+        />
+      </div>
+
       <div className="grid gap-6 lg:grid-cols-2">
         <div>
           <h2 className="mb-3 font-display text-xl">Titles</h2>
-          {!books.data?.content.length ? (
-            <EmptyState title="No titles yet" />
+          {books.isLoading ? (
+            <p className="text-sm text-ink/60">Loading titles…</p>
+          ) : !books.data?.content.length ? (
+            <EmptyState
+              title="No titles found"
+              hint={
+                titleFilter || authorFilter || isbnFilter
+                  ? 'Try different filters, or clear them.'
+                  : 'Add a title to start the catalog.'
+              }
+            />
           ) : (
-            <ul className="space-y-2">
-              {books.data.content.map((book) => (
-                <li key={book.id}>
-                  <button
-                    type="button"
-                    onClick={() => setSelected(book)}
-                    className={`w-full rounded-xl border px-4 py-3 text-left transition ${
-                      selected?.id === book.id
-                        ? 'border-brass bg-mist/60'
-                        : 'border-forest/10 bg-white hover:border-forest/30'
-                    }`}
-                  >
-                    <p className="font-medium">{book.title}</p>
-                    <p className="text-sm text-ink/60">
-                      {book.author} · {book.availableCopies}/{book.totalCopies} available
-                    </p>
-                  </button>
-                </li>
-              ))}
-            </ul>
+            <>
+              <ul className="space-y-2">
+                {books.data.content.map((book) => (
+                  <li key={book.id}>
+                    <button
+                      type="button"
+                      onClick={() => setSelected(book)}
+                      className={`w-full rounded-xl border px-4 py-3 text-left transition ${
+                        selected?.id === book.id
+                          ? 'border-brass bg-mist/60'
+                          : 'border-forest/10 bg-white hover:border-forest/30'
+                      }`}
+                    >
+                      <p className="font-medium">{book.title}</p>
+                      <p className="text-sm text-ink/60">
+                        {book.author} ·{' '}
+                        <span
+                          className={
+                            book.availableCopies === 0 ? 'font-semibold text-danger' : undefined
+                          }
+                        >
+                          {book.availableCopies}/{book.totalCopies} available
+                        </span>
+                      </p>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+              <div className="mt-4 flex items-center justify-between text-sm">
+                <button
+                  type="button"
+                  disabled={page === 0}
+                  onClick={() => setPage((p) => Math.max(0, p - 1))}
+                  className="rounded-lg border border-forest/20 px-3 py-1.5 disabled:opacity-40"
+                >
+                  Previous
+                </button>
+                <span className="text-ink/60">
+                  Page {page + 1} of {totalPages}
+                  {books.data.totalElements != null
+                    ? ` · ${books.data.totalElements} titles`
+                    : null}
+                </span>
+                <button
+                  type="button"
+                  disabled={page + 1 >= totalPages}
+                  onClick={() => setPage((p) => p + 1)}
+                  className="rounded-lg border border-forest/20 px-3 py-1.5 disabled:opacity-40"
+                >
+                  Next
+                </button>
+              </div>
+            </>
           )}
         </div>
 
@@ -186,14 +286,17 @@ export function BooksPage() {
             {selected ? `Copies — ${selected.title}` : 'Select a title'}
           </h2>
           {!selected ? (
-            <EmptyState title="Choose a title to manage copies" />
+            <EmptyState title="Choose a title to manage copies" hint="Select a title on the left." />
+          ) : copies.isLoading ? (
+            <p className="text-sm text-ink/60">Loading copies…</p>
           ) : (
             <>
               <div className="mb-3 flex flex-wrap gap-2">
                 <button
                   type="button"
                   onClick={() => addCopy.mutate(undefined)}
-                  className="rounded-lg bg-forest px-3 py-2 text-sm font-semibold text-paper"
+                  disabled={addCopy.isPending}
+                  className="rounded-lg bg-forest px-3 py-2 text-sm font-semibold text-paper disabled:opacity-50"
                 >
                   Add copy
                 </button>
@@ -202,29 +305,34 @@ export function BooksPage() {
                     key={shelf.id}
                     type="button"
                     onClick={() => addCopy.mutate(shelf)}
-                    className="rounded-lg border border-forest/20 px-3 py-2 text-xs font-semibold"
+                    disabled={addCopy.isPending}
+                    className="rounded-lg border border-forest/20 px-3 py-2 text-xs font-semibold disabled:opacity-50"
                   >
                     Add on {shelf.code}
                   </button>
                 ))}
               </div>
               {!copies.data?.length ? (
-                <EmptyState title="No physical copies" hint="Add a copy to generate a QR code." />
+                <EmptyState title="No physical copies" hint="Add a copy to generate a QR label with shelf code." />
               ) : (
                 <ul className="space-y-3">
                   {copies.data.map((copy) => (
                     <CopyRow
                       key={copy.id}
                       copy={copy}
+                      titleName={selected.title}
                       deleting={removeCopy.isPending}
                       onDelete={() => {
                         if (copy.status === 'BORROWED') {
-                          toast.push('Cannot delete a borrowed copy. Return it first.', 'error')
+                          toast.push(
+                            'Cannot delete a borrowed copy. Return it first, then delete.',
+                            'error',
+                          )
                           return
                         }
                         if (
                           window.confirm(
-                            `Delete copy ${copy.copyCode}? This cannot be undone.`,
+                            `Delete copy ${copy.copyCode}? This permanently removes it and cannot be undone.`,
                           )
                         ) {
                           removeCopy.mutate(copy.id)
@@ -244,10 +352,12 @@ export function BooksPage() {
 
 function CopyRow({
   copy,
+  titleName,
   onDelete,
   deleting,
 }: {
   copy: BookCopy
+  titleName: string
   onDelete: () => void
   deleting: boolean
 }) {
@@ -261,22 +371,41 @@ function CopyRow({
   })()
 
   const canDelete = copy.status !== 'BORROWED'
+  const shelfLabel = copy.shelfCode || 'Unassigned'
+  const downloadName = `qr-${copy.copyCode || copy.id}-${shelfLabel}.png`
+
+  const downloadQr = async (e: MouseEvent) => {
+    if (!token) return
+    e.preventDefault()
+    const res = await fetch(copyQrUrl(copy.id), {
+      headers: { Authorization: `Bearer ${token}` },
+    })
+    const blob = await res.blob()
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = downloadName
+    a.click()
+    URL.revokeObjectURL(url)
+  }
 
   return (
     <li className="panel p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <p className="font-medium">{copy.copyCode}</p>
-          <p className="text-xs text-ink/50">QR: {copy.qrToken}</p>
-          <p className="text-xs font-semibold text-forest">Shelf: {copy.shelfCode || 'Unassigned'}</p>
+          <p className="mt-1 text-sm font-bold tracking-wide text-forest">
+            Shelf: {shelfLabel}
+          </p>
+          <p className="text-xs text-ink/50">QR token: {copy.qrToken}</p>
         </div>
         <StatusBadge status={copy.status} />
       </div>
       <div className="mt-3 flex flex-wrap items-center gap-4">
         <img
           src={copyQrUrl(copy.id)}
-          alt={`QR for ${copy.copyCode}`}
-          className="h-28 w-28 rounded border border-forest/10 bg-mist"
+          alt={`QR label for ${copy.copyCode} · ${titleName}`}
+          className="h-32 w-32 rounded border border-forest/10 bg-mist object-contain"
           onError={(e) => {
             const img = e.currentTarget
             if (!token || img.dataset.retried) return
@@ -292,28 +421,21 @@ function CopyRow({
         <div className="flex flex-col gap-2">
           <a
             href={copyQrUrl(copy.id)}
-            target="_blank"
-            rel="noreferrer"
-            className="text-sm font-semibold text-forest hover:underline"
-            onClick={async (e) => {
-              if (!token) return
-              e.preventDefault()
-              const res = await fetch(copyQrUrl(copy.id), {
-                headers: { Authorization: `Bearer ${token}` },
-              })
-              const blob = await res.blob()
-              const url = URL.createObjectURL(blob)
-              window.open(url, '_blank')
-            }}
+            download={downloadName}
+            className="inline-flex w-fit rounded-lg border border-forest/20 bg-mist/40 px-3 py-2 text-sm font-semibold text-forest hover:bg-mist"
+            onClick={downloadQr}
           >
-            Download QR
+            Download QR label
           </a>
+          <p className="text-xs text-ink/50">
+            Includes title, shelf <span className="font-semibold text-ink/70">{shelfLabel}</span>
+          </p>
           <button
             type="button"
             disabled={!canDelete || deleting}
             onClick={onDelete}
             className="text-left text-sm font-semibold text-danger hover:underline disabled:cursor-not-allowed disabled:opacity-40 disabled:no-underline"
-            title={canDelete ? 'Delete this copy' : 'Return the book before deleting'}
+            title={canDelete ? 'Permanently delete this copy' : 'Return the book before deleting'}
           >
             Delete copy
           </button>
