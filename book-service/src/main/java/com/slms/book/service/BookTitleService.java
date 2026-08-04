@@ -50,7 +50,7 @@ public class BookTitleService {
     @Transactional
     public BookTitleResponse create(BookTitleRequest request) {
         if (bookTitleRepository.existsByIsbn(request.isbn())) {
-            throw new BusinessException("ISBN already exists");
+            throw new BusinessException("A book with this ISBN already exists");
         }
         BookTitle title = new BookTitle();
         applyRequest(title, request);
@@ -61,7 +61,7 @@ public class BookTitleService {
     public BookTitleResponse update(Long id, BookTitleRequest request) {
         BookTitle title = findTitle(id);
         if (!title.getIsbn().equals(request.isbn()) && bookTitleRepository.existsByIsbn(request.isbn())) {
-            throw new BusinessException("ISBN already exists");
+            throw new BusinessException("A book with this ISBN already exists");
         }
         applyRequest(title, request);
         return toResponse(bookTitleRepository.save(title));

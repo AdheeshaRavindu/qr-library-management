@@ -69,9 +69,15 @@ public class BookCopyController {
     public ResponseEntity<byte[]> downloadQr(@PathVariable Long copyId) {
         BookCopyResponse copy = bookCopyService.getById(copyId);
         byte[] png = qrCodeService.generateLabelPng(
-                copy.qrToken(), copy.title(), copy.author(), copy.shelfCode(), 300);
+                copy.qrToken(),
+                copy.title(),
+                copy.author(),
+                copy.copyCode(),
+                copy.shelfCode(),
+                300);
+        String safeCode = copy.copyCode() != null ? copy.copyCode().replaceAll("[^A-Za-z0-9_-]", "") : String.valueOf(copyId);
         return ResponseEntity.ok()
-                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=copy-" + copyId + ".png")
+                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=qr-" + safeCode + ".png")
                 .body(png);
     }
 }
