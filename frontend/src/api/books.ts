@@ -52,6 +52,18 @@ export async function deleteBook(id: number): Promise<void> {
   await api.delete(`/api/books/${id}`)
 }
 
+export async function uploadBookCover(id: number, cover: File): Promise<BookTitle> {
+  const form = new FormData()
+  form.append('cover', cover)
+  const { data } = await api.post<ApiResponse<BookTitle>>(`/api/books/${id}/cover`, form)
+  return data.data
+}
+
+export function bookCoverUrl(id: number): string {
+  const base = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080'
+  return `${base}/api/books/${id}/cover`
+}
+
 export async function getCopies(titleId: number): Promise<BookCopy[]> {
   const { data } = await api.get<ApiResponse<BookCopy[]>>(`/api/books/${titleId}/copies`)
   return data.data

@@ -21,7 +21,9 @@ services:
     image: rabbitmq:3-management
     container_name: slms-rabbitmq
     ports:
-      - "5672:5672"
+      # Host 5672 is often reserved by Windows Hyper-V; map an open port instead.
+      # Containers still reach RabbitMQ at rabbitmq:5672 on the compose network.
+      - "25672:5672"
       - "15672:15672"
     healthcheck:
       test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
@@ -81,6 +83,9 @@ services:
       DB_PASSWORD: slms123
       JWT_SECRET: ${JWT_SECRET:-change-me-to-a-secure-secret-at-least-32-chars}
       SLMS_API_KEY: ${SLMS_API_KEY:-change-me-slms-api-key}
+      UPLOADS_DIR: /data/uploads
+    volumes:
+      - book_uploads:/data/uploads
     depends_on:
       mysql:
         condition: service_healthy
@@ -189,3 +194,4 @@ services:
 volumes:
   mysql_data:
   user_uploads:
+  book_uploads:

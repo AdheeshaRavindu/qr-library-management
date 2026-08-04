@@ -10,9 +10,11 @@ import {
   deleteCopy,
   getCopies,
   searchBooks,
+  uploadBookCover,
 } from '../../api/books'
 import { listCategories, listShelves } from '../../api/catalog'
 import { getErrorMessage } from '../../api/client'
+import { BookCoverImage } from '../../components/BookCoverImage'
 import { EmptyState } from '../../components/EmptyState'
 import { PageHeader } from '../../components/PageHeader'
 import { StatusBadge } from '../../components/StatusBadge'
@@ -30,6 +32,7 @@ export function BooksPage() {
   const [authorFilter, setAuthorFilter] = useState('')
   const [isbnFilter, setIsbnFilter] = useState('')
   const [page, setPage] = useState(0)
+  const [coverFile, setCoverFile] = useState<File | null>(null)
   const [form, setForm] = useState({
     isbn: '',
     title: '',
@@ -60,8 +63,8 @@ export function BooksPage() {
   })
 
   const createTitle = useMutation({
-    mutationFn: () =>
-      createBook({
+    mutationFn: async () => {
+      const created = await createBook({
         isbn: form.isbn,
         title: form.title,
         author: form.author,
@@ -69,10 +72,16 @@ export function BooksPage() {
         language: form.language || undefined,
         description: form.description || undefined,
         categoryId: form.categoryId ? Number(form.categoryId) : null,
-      }),
+      })
+      if (coverFile) {
+        await uploadBookCover(created.id, coverFile)
+      }
+      return created
+    },
     onSuccess: () => {
-      toast.push('Title created', 'success')
+      toast.push(coverFile ? 'Title created with cover' : 'Title created', 'success')
       setShowForm(false)
+      setCoverFile(null)
       setForm({
         isbn: '',
         title: '',
@@ -199,6 +208,20 @@ export function BooksPage() {
             value={form.description}
             onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))}
           />
+          <label className="flex flex-col gap-1 text-sm sm:col-span-2">
+            <span className="font-medium text-ink/70">Cover image (optional, JPEG/PNG)</span>
+            <input
+              type="file"
+              accept="image/jpeg,image/png"
+              className="rounded-lg border border-forest/20 px-3 py-2 text-sm file:mr-3 file:rounded file:border-0 file:bg-mist file:px-3 file:py-1 file:text-sm file:font-semibold"
+              onChange={(e) => setCoverFile(e.target.files?.[0] ?? null)}
+            />
+            {coverFile ? (
+              <span className="text-xs text-ink/50">{coverFile.name}</span>
+            ) : (
+              <span className="text-xs text-ink/50">You can save a title without a cover.</span>
+            )}
+          </label>
           <button
             type="submit"
             disabled={createTitle.isPending}
@@ -268,19 +291,28 @@ export function BooksPage() {
                     <button
                       type="button"
                       onClick={() => setSelected(book)}
-                      className="min-w-0 flex-1 px-4 py-3 text-left"
+                      className="flex min-w-0 flex-1 items-center gap-3 px-4 py-3 text-left"
                     >
-                      <p className="font-medium">{book.title}</p>
-                      <p className="text-sm text-ink/60">
-                        {book.author} ·{' '}
-                        <span
-                          className={
-                            book.availableCopies === 0 ? 'font-semibold text-danger' : undefined
-                          }
-                        >
-                          {book.availableCopies}/{book.totalCopies} available
-                        </span>
-                      </p>
+                      {book.hasCoverImage ? (
+                        <BookCoverImage
+                          titleId={book.id}
+                          alt={`Cover of ${book.title}`}
+                          className="h-12 w-9 shrink-0 rounded border border-forest/10 object-cover"
+                        />
+                      ) : null}
+                      <div className="min-w-0">
+                        <p className="font-medium">{book.title}</p>
+                        <p className="text-sm text-ink/60">
+                          {book.author} ·{' '}
+                          <span
+                            className={
+                              book.availableCopies === 0 ? 'font-semibold text-danger' : undefined
+                            }
+                          >
+                            {book.availableCopies}/{book.totalCopies} available
+                          </span>
+                        </p>
+                      </div>
                     </button>
                     <button
                       type="button"
