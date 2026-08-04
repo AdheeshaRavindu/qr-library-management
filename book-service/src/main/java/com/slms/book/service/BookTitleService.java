@@ -72,6 +72,10 @@ public class BookTitleService {
         if (!bookTitleRepository.existsById(id)) {
             throw new ResourceNotFoundException("Book title not found: " + id);
         }
+        if (!bookCopyRepository.findByTitleId(id).isEmpty()) {
+            throw new BusinessException(
+                    "Cannot delete this title while copies still exist. Delete all copies first.");
+        }
         bookTitleRepository.deleteById(id);
     }
 

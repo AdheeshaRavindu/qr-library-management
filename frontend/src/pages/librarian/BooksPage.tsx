@@ -2,7 +2,15 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState, type MouseEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { STORAGE_KEY } from '../../api/client'
-import { copyQrUrl, createBook, createCopy, deleteCopy, getCopies, searchBooks } from '../../api/books'
+import {
+  copyQrUrl,
+  createBook,
+  createCopy,
+  deleteBook,
+  deleteCopy,
+  getCopies,
+  searchBooks,
+} from '../../api/books'
 import { listCategories, listShelves } from '../../api/catalog'
 import { getErrorMessage } from '../../api/client'
 import { EmptyState } from '../../components/EmptyState'
@@ -103,6 +111,27 @@ export function BooksPage() {
     },
     onError: (err) => toast.push(getErrorMessage(err), 'error'),
   })
+
+  const removeTitle = useMutation({
+    mutationFn: (id: number) => deleteBook(id),
+    onSuccess: (_data, id) => {
+      toast.push('Title deleted', 'success')
+      if (selected?.id === id) setSelected(null)
+      qc.invalidateQueries({ queryKey: ['librarian-books'] })
+      qc.invalidateQueries({ queryKey: ['copies', id] })
+    },
+    onError: (err) => toast.push(getErrorMessage(err), 'error'),
+  })
+
+  const requestDeleteTitle = (book: BookTitle) => {
+    if (book.totalCopies > 0) {
+      toast.push('Delete all copies of this title first, then delete the title.', 'error')
+      return
+    }
+    if (window.confirm(`Delete title “${book.title}”? This cannot be undone.`)) {
+      removeTitle.mutate(book.id)
+    }
+  }
 
   const resetPage = () => setPage(0)
   const totalPages = Math.max(1, books.data?.totalPages ?? 1)
@@ -228,15 +257,18 @@ export function BooksPage() {
             <>
               <ul className="space-y-2">
                 {books.data.content.map((book) => (
-                  <li key={book.id}>
+                  <li
+                    key={book.id}
+                    className={`flex items-stretch gap-2 rounded-xl border transition ${
+                      selected?.id === book.id
+                        ? 'border-brass bg-mist/60'
+                        : 'border-forest/10 bg-white hover:border-forest/30'
+                    }`}
+                  >
                     <button
                       type="button"
                       onClick={() => setSelected(book)}
-                      className={`w-full rounded-xl border px-4 py-3 text-left transition ${
-                        selected?.id === book.id
-                          ? 'border-brass bg-mist/60'
-                          : 'border-forest/10 bg-white hover:border-forest/30'
-                      }`}
+                      className="min-w-0 flex-1 px-4 py-3 text-left"
                     >
                       <p className="font-medium">{book.title}</p>
                       <p className="text-sm text-ink/60">
@@ -249,6 +281,22 @@ export function BooksPage() {
                           {book.availableCopies}/{book.totalCopies} available
                         </span>
                       </p>
+                    </button>
+                    <button
+                      type="button"
+                      disabled={removeTitle.isPending}
+                      onClick={(e) => {
+                        e.stopPropagation()
+                        requestDeleteTitle(book)
+                      }}
+                      className="shrink-0 self-center px-3 py-2 text-sm font-semibold text-danger hover:underline disabled:opacity-40"
+                      title={
+                        book.totalCopies > 0
+                          ? 'Delete all copies first'
+                          : 'Delete this title'
+                      }
+                    >
+                      Delete
                     </button>
                   </li>
                 ))}
