@@ -33,7 +33,7 @@ public class CategoryService {
     @Transactional
     public CategoryResponse create(CategoryRequest request) {
         if (categoryRepository.findByNameIgnoreCase(request.name()).isPresent()) {
-            throw new BusinessException("Category already exists");
+            throw new BusinessException("A category with this name already exists");
         }
         Category category = new Category();
         category.setName(request.name());
@@ -47,7 +47,7 @@ public class CategoryService {
         categoryRepository.findByNameIgnoreCase(request.name())
                 .filter(existing -> !existing.getId().equals(id))
                 .ifPresent(existing -> {
-                    throw new BusinessException("Category already exists");
+                    throw new BusinessException("A category with this name already exists");
                 });
         category.setName(request.name());
         category.setDescription(request.description());
@@ -64,7 +64,7 @@ public class CategoryService {
 
     Category findCategory(Long id) {
         return categoryRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Category not found: " + id));
+                .orElseThrow(() -> new ResourceNotFoundException("No category found with id " + id));
     }
 
     private CategoryResponse toResponse(Category category) {

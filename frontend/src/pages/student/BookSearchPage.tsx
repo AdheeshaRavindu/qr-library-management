@@ -23,14 +23,19 @@ export function BookSearchPage() {
       }),
   })
 
+  const totalPages = Math.max(1, query.data?.totalPages ?? 1)
+
   return (
     <div>
-      <PageHeader title="Search books" subtitle="Filter by title, author, or ISBN." />
+      <PageHeader
+        title="Search books"
+        subtitle="Title and author match any part of the text; ISBN must match exactly."
+      />
 
       <div className="mb-6 grid gap-3 sm:grid-cols-3 animate-fade-up">
         <input
           className="rounded-lg border border-forest/20 bg-white px-3 py-2 text-sm outline-none focus:border-forest"
-          placeholder="Title"
+          placeholder="Title (contains)"
           value={title}
           onChange={(e) => {
             setPage(0)
@@ -39,7 +44,7 @@ export function BookSearchPage() {
         />
         <input
           className="rounded-lg border border-forest/20 bg-white px-3 py-2 text-sm outline-none focus:border-forest"
-          placeholder="Author"
+          placeholder="Author (contains)"
           value={author}
           onChange={(e) => {
             setPage(0)
@@ -48,7 +53,7 @@ export function BookSearchPage() {
         />
         <input
           className="rounded-lg border border-forest/20 bg-white px-3 py-2 text-sm outline-none focus:border-forest"
-          placeholder="ISBN"
+          placeholder="ISBN (exact)"
           value={isbn}
           onChange={(e) => {
             setPage(0)
@@ -60,7 +65,7 @@ export function BookSearchPage() {
       {query.isLoading ? (
         <p className="text-sm text-ink/60">Searching…</p>
       ) : !query.data?.content.length ? (
-        <EmptyState title="No titles found" hint="Try a different search." />
+        <EmptyState title="No titles found" hint="Try a different search. ISBN requires an exact match." />
       ) : (
         <>
           <div className="overflow-x-auto panel">
@@ -69,7 +74,7 @@ export function BookSearchPage() {
                 <tr>
                   <th className="px-4 py-3 font-medium">Title</th>
                   <th className="px-4 py-3 font-medium">Author</th>
-                  <th className="px-4 py-3 font-medium">Available</th>
+                  <th className="px-4 py-3 font-medium">Available / Total</th>
                   <th className="px-4 py-3 font-medium" />
                 </tr>
               </thead>
@@ -78,7 +83,11 @@ export function BookSearchPage() {
                   <tr key={book.id} className="border-t border-forest/10">
                     <td className="px-4 py-3 font-medium">{book.title}</td>
                     <td className="px-4 py-3">{book.author}</td>
-                    <td className="px-4 py-3">
+                    <td
+                      className={`px-4 py-3 ${
+                        book.availableCopies === 0 ? 'font-semibold text-danger' : ''
+                      }`}
+                    >
                       {book.availableCopies}/{book.totalCopies}
                     </td>
                     <td className="px-4 py-3 text-right">
@@ -104,11 +113,12 @@ export function BookSearchPage() {
               Previous
             </button>
             <span className="text-ink/60">
-              Page {page + 1} of {Math.max(1, query.data.totalPages)}
+              Page {page + 1} of {totalPages}
+              {query.data.totalElements != null ? ` · ${query.data.totalElements} titles` : null}
             </span>
             <button
               type="button"
-              disabled={page + 1 >= query.data.totalPages}
+              disabled={page + 1 >= totalPages}
               onClick={() => setPage((p) => p + 1)}
               className="rounded-lg border border-forest/20 px-3 py-1.5 disabled:opacity-40"
             >

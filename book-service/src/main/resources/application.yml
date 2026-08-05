@@ -13,11 +13,17 @@ spring:
     hibernate:
       ddl-auto: update
     show-sql: false
+  servlet:
+    multipart:
+      max-file-size: 5MB
+      max-request-size: 6MB
 
 slms:
   api-key: ${SLMS_API_KEY:change-me-slms-api-key}
   jwt:
     secret: ${JWT_SECRET:change-me-to-a-secure-secret-at-least-32-chars}
+  uploads:
+    dir: ${UPLOADS_DIR:./uploads}
 
 springdoc:
   api-docs:

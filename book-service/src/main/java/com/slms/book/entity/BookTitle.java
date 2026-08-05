@@ -32,6 +32,9 @@ public class BookTitle {
     private String language;
     private String description;
 
+    /** Relative filename under slms.uploads.dir; null when no cover. */
+    private String coverImagePath;
+
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "category_id")
     private Category category;

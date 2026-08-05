@@ -45,6 +45,7 @@ export interface BookTitle {
   categoryName?: string
   availableCopies: number
   totalCopies: number
+  hasCoverImage?: boolean
   createdAt?: string
 }
 

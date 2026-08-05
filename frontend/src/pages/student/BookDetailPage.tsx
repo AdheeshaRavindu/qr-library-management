@@ -5,6 +5,7 @@ import { createReservation } from '../../api/borrow'
 import { getErrorMessage } from '../../api/client'
 import { listShelves } from '../../api/catalog'
 import { useAuth } from '../../auth/AuthContext'
+import { BookCoverImage } from '../../components/BookCoverImage'
 import { PageHeader } from '../../components/PageHeader'
 import { useToast } from '../../components/Toast'
 
@@ -56,6 +57,13 @@ export function BookDetailPage() {
       />
 
       <div className="max-w-2xl space-y-4 panel p-6 animate-fade-up">
+        {b.hasCoverImage ? (
+          <BookCoverImage
+            titleId={b.id}
+            alt={`Cover of ${b.title}`}
+            className="mx-auto h-56 w-40 rounded-lg border border-forest/10 object-cover shadow-sm sm:mx-0"
+          />
+        ) : null}
         <dl className="grid gap-3 text-sm sm:grid-cols-2">
           <Field label="ISBN" value={b.isbn} />
           <Field label="Category" value={b.categoryName || '—'} />

@@ -25,7 +25,7 @@ API Gateway :8080  -- CORS (localhost:5173) -- Rate limit (Redis) -- inject X-AP
 | Notification Service | 8084 | Event-driven in-app notifications |
 | Redis | 6379 | Gateway rate-limit counters |
 | MySQL | 3306 | Four databases (`users_db`, `books_db`, `borrow_db`, `notification_db`) |
-| RabbitMQ | 5672 / 15672 | Borrow/return/reservation events |
+| RabbitMQ | 25672→5672 / 15672 | Borrow/return/reservation events (host AMQP: 25672) |
 | React Frontend | 5173 | Student + librarian UI |
 
 ## Prerequisites
@@ -169,11 +169,47 @@ In [Google Cloud Console](https://console.cloud.google.com/) → Credentials →
 2. `POST /api/categories`  
 3. `POST /api/books`  
 4. `POST /api/books/{titleId}/copies`  
-5. `GET /api/copies/scan/COPY-{id}`  
+5. `GET /api/copies/scan/{qrToken}` (token from copy create / QR label; unknown token → 404)  
 6. `POST /api/borrow`  
 7. `POST /api/reservations`  
 8. `POST /api/return`  
 9. `GET /api/notifications?userId=`
+
+## Book copies, stock, and internal APIs
+
+### Search filters
+
+`GET /api/books` (alias `/api/books/search`) accepts `title`, `author`, `isbn`, `categoryId`, `language`, plus Spring `page` / `size` / `sort` (default size 10, sort `title` ASC).
+
+- **title / author:** case-insensitive contains (`LIKE %…%`)
+- **isbn:** exact match
+- **language:** exact match, ignore case
+
+Each title in the response includes **`availableCopies`** (count with status `AVAILABLE`) and **`totalCopies`** (all physical copies). That is the stock view — no separate stock endpoint.
+
+### Copy statuses
+
+`AVAILABLE` | `BORROWED` | `RESERVED` | `LOST`. New copies default to `AVAILABLE`.
+
+Borrow-service owns the happy-path transitions via the internal API below (`AVAILABLE → BORROWED` on borrow, `→ AVAILABLE` on return). Book-service `PATCH` status endpoints set the requested status without additional transition guards.
+
+### Hard delete
+
+`DELETE /api/copies/{copyId}` **permanently removes** the copy row. Delete is rejected if status is `BORROWED` (return the copy first). There is no soft-delete.
+
+### Scan and QR labels
+
+- `GET /api/copies/scan/{qrToken}` — lookup by QR token; not found → 404.
+- `GET /api/copies/{copyId}/qr` — PNG label (title, author, copy code, shelf code, QR). The QR encodes the **token string only**.
+
+### Internal API (service-to-service)
+
+Used by **borrow-service** with shared `X-API-Key` (not intended for browser clients). Gateway may not expose these; prefer direct book-service calls from other services.
+
+| Method | Path | Purpose |
+|---|---|---|
+| `GET` | `/internal/copies/{copyId}` | Load copy before borrow (must be `AVAILABLE`) |
+| `PATCH` | `/internal/copies/{copyId}/status` | Body `{ "status": "BORROWED" \| "AVAILABLE" \| … }` |
 
 ## Project Structure
 

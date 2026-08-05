@@ -15,6 +15,7 @@ public record BookTitleResponse(
         String categoryName,
         long availableCopies,
         long totalCopies,
+        boolean hasCoverImage,
         Instant createdAt
 ) {
 }

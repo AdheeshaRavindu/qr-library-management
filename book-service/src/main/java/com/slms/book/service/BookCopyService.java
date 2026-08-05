@@ -40,7 +40,8 @@ public class BookCopyService {
     @Transactional(readOnly = true)
     public BookCopyResponse scanByQrToken(String qrToken) {
         BookCopy copy = bookCopyRepository.findByQrToken(qrToken)
-                .orElseThrow(() -> new ResourceNotFoundException("Copy not found for QR token"));
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        "No copy found for this QR token. Check the label or rescan."));
         return toResponse(copy);
     }
 
@@ -72,7 +73,7 @@ public class BookCopyService {
     public void deleteCopy(Long copyId) {
         BookCopy copy = findCopy(copyId);
         if (copy.getStatus() == BookCopyStatus.BORROWED) {
-            throw new BusinessException("Cannot delete a borrowed copy");
+            throw new BusinessException("Cannot delete a borrowed copy. Return it first, then delete.");
         }
         bookCopyRepository.delete(copy);
     }
