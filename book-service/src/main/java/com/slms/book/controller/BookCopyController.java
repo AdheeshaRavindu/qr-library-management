@@ -34,11 +34,8 @@ public class BookCopyController {
     @PostMapping("/api/books/{titleId}/copies")
     public ResponseEntity<ApiResponse<BookCopyResponse>> createCopy(
             @PathVariable Long titleId,
-            @Valid @RequestBody(required = false) BookCopyRequest request) {
-        BookCopyRequest payload = request != null
-                ? request
-                : new BookCopyRequest(null, null, com.slms.common.enums.BookCopyStatus.AVAILABLE);
-        BookCopyResponse response = bookCopyService.createCopy(titleId, payload);
+            @Valid @RequestBody BookCopyRequest request) {
+        BookCopyResponse response = bookCopyService.createCopy(titleId, request);
         return ResponseEntity.status(HttpStatus.CREATED).body(ApiResponse.ok("Book copy created", response));
     }
 

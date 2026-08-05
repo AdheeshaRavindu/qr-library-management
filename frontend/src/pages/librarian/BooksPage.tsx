@@ -33,6 +33,8 @@ export function BooksPage() {
   const [isbnFilter, setIsbnFilter] = useState('')
   const [page, setPage] = useState(0)
   const [coverFile, setCoverFile] = useState<File | null>(null)
+  const [selectedShelfId, setSelectedShelfId] = useState('')
+  const [copyQuantity, setCopyQuantity] = useState(1)
   const [form, setForm] = useState({
     isbn: '',
     title: '',
@@ -97,20 +99,57 @@ export function BooksPage() {
   })
 
   const addCopy = useMutation({
-    mutationFn: (shelf?: { id: number; code: string }) =>
-      createCopy(selected!.id, {
-        shelfId: shelf?.id ?? null,
-        shelfCode: shelf?.code ?? null,
-        status: 'AVAILABLE',
-      }),
-    onSuccess: (copy) => {
-      toast.push(`Copy ${copy.copyCode} created`, 'success')
+    mutationFn: async ({
+      shelf,
+      quantity,
+    }: {
+      shelf: { id: number; code: string }
+      quantity: number
+    }) => {
+      const created: BookCopy[] = []
+      for (let i = 0; i < quantity; i++) {
+        created.push(
+          await createCopy(selected!.id, {
+            shelfId: shelf.id,
+            shelfCode: shelf.code,
+            status: 'AVAILABLE',
+          }),
+        )
+      }
+      return created
+    },
+    onSuccess: (created) => {
+      const n = created.length
+      toast.push(
+        n === 1 ? `Copy ${created[0].copyCode} created` : `${n} copies created on shelf ${created[0].shelfCode}`,
+        'success',
+      )
       qc.invalidateQueries({ queryKey: ['copies', selected?.id] })
       qc.invalidateQueries({ queryKey: ['librarian-books'] })
     },
     onError: (err) => toast.push(getErrorMessage(err), 'error'),
   })
 
+  function submitAddCopies() {
+    if (!selectedShelfId) {
+      toast.push('Select a shelf before adding copies.', 'error')
+      return
+    }
+    const shelf = shelves.data?.find((s) => String(s.id) === selectedShelfId)
+    if (!shelf) {
+      toast.push('Selected shelf was not found. Refresh and try again.', 'error')
+      return
+    }
+    const quantity = Math.min(20, Math.max(1, Math.floor(copyQuantity) || 1))
+    addCopy.mutate({ shelf: { id: shelf.id, code: shelf.code }, quantity })
+  }
+
+  function shelfOptionLabel(shelf: { code: string; floor: number; section?: string | null }) {
+    const location = [shelf.floor != null ? `Floor ${shelf.floor}` : null, shelf.section || null]
+      .filter(Boolean)
+      .join(' / ')
+    return location ? `${shelf.code} — ${location}` : shelf.code
+  }
   const removeCopy = useMutation({
     mutationFn: (copyId: number) => deleteCopy(copyId),
     onSuccess: () => {
@@ -371,26 +410,57 @@ export function BooksPage() {
             <p className="text-sm text-ink/60">Loading copies…</p>
           ) : (
             <>
-              <div className="mb-3 flex flex-wrap gap-2">
-                <button
-                  type="button"
-                  onClick={() => addCopy.mutate(undefined)}
-                  disabled={addCopy.isPending}
-                  className="rounded-lg bg-forest px-3 py-2 text-sm font-semibold text-paper disabled:opacity-50"
-                >
-                  Add copy
-                </button>
-                {shelves.data?.map((shelf) => (
-                  <button
-                    key={shelf.id}
-                    type="button"
-                    onClick={() => addCopy.mutate(shelf)}
-                    disabled={addCopy.isPending}
-                    className="rounded-lg border border-forest/20 px-3 py-2 text-xs font-semibold disabled:opacity-50"
-                  >
-                    Add on {shelf.code}
-                  </button>
-                ))}
+              <div className="mb-4 space-y-2 rounded-xl border border-forest/15 bg-paper/60 p-3">
+                {!shelves.data?.length ? (
+                  <p className="text-sm text-ink/70">
+                    No shelves yet.{' '}
+                    <Link to="/librarian/shelves" className="font-semibold text-forest underline">
+                      Create a shelf
+                    </Link>{' '}
+                    before adding copies.
+                  </p>
+                ) : (
+                  <div className="flex flex-wrap items-end gap-3">
+                    <label className="min-w-[14rem] flex-1 text-xs font-semibold text-ink/70">
+                      Shelf (required)
+                      <select
+                        value={selectedShelfId}
+                        onChange={(e) => setSelectedShelfId(e.target.value)}
+                        className="mt-1 w-full rounded-lg border border-forest/20 bg-paper px-3 py-2 text-sm font-normal text-ink"
+                      >
+                        <option value="">Select shelf…</option>
+                        {shelves.data.map((shelf) => (
+                          <option key={shelf.id} value={shelf.id}>
+                            {shelfOptionLabel(shelf)}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                    <label className="w-24 text-xs font-semibold text-ink/70">
+                      Qty
+                      <input
+                        type="number"
+                        min={1}
+                        max={20}
+                        value={copyQuantity}
+                        onChange={(e) => setCopyQuantity(Number(e.target.value))}
+                        className="mt-1 w-full rounded-lg border border-forest/20 bg-paper px-3 py-2 text-sm font-normal text-ink"
+                      />
+                    </label>
+                    <button
+                      type="button"
+                      onClick={submitAddCopies}
+                      disabled={addCopy.isPending || !selectedShelfId}
+                      className="rounded-lg bg-forest px-4 py-2 text-sm font-semibold text-paper disabled:opacity-50"
+                    >
+                      {addCopy.isPending
+                        ? 'Adding…'
+                        : copyQuantity > 1
+                          ? `Add ${Math.min(20, Math.max(1, copyQuantity))} copies`
+                          : 'Add copy'}
+                    </button>
+                  </div>
+                )}
               </div>
               {!copies.data?.length ? (
                 <EmptyState title="No physical copies" hint="Add a copy to generate a QR label with shelf code." />

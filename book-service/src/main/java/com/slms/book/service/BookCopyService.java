@@ -49,12 +49,16 @@ public class BookCopyService {
     public BookCopyResponse createCopy(Long titleId, BookCopyRequest request) {
         BookTitle title = bookTitleService.findTitle(titleId);
 
+        if (request.shelfId() == null || request.shelfCode() == null || request.shelfCode().isBlank()) {
+            throw new BusinessException("Shelf is required when adding a copy");
+        }
+
         String token = "COPY-" + UUID.randomUUID().toString().replace("-", "").substring(0, 12).toUpperCase();
 
         BookCopy copy = new BookCopy();
         copy.setTitle(title);
         copy.setShelfId(request.shelfId());
-        copy.setShelfCode(request.shelfCode());
+        copy.setShelfCode(request.shelfCode().trim());
         copy.setStatus(request.status() != null ? request.status() : BookCopyStatus.AVAILABLE);
         copy.setCopyCode(token);
         copy.setQrToken(token);
