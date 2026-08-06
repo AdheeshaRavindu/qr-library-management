@@ -15,7 +15,7 @@ Use this outline to produce the coursework PDF. Fill in names, screenshots, and 
 
 ### 2.1 User & Auth Service (Member 1)
 
-- Endpoints: `/auth/register`, `/auth/login`, `/auth/google`, `/auth/dev-login`, `/api/users`, `/api/shelves`, approval + payment slip
+- Endpoints: `/auth/register`, `/auth/login`, `/auth/google`, `/api/users`, `/api/shelves`, approval + payment slip
 - DB: `users_db`
 - API Key: `ApiKeyAuthFilter` via shared `common-library`
 
@@ -100,4 +100,4 @@ Use this outline to produce the coursework PDF. Fill in names, screenshots, and 
 
 - `.env.example` variables
 - How to run: `docker compose up --build`
-- Test accounts (`student1@test.local` / `password123`)
+- Login: librarian Google (`LIBRARIAN_EMAIL`); students register then email/password after approval

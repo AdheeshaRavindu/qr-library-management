@@ -34,7 +34,6 @@ Browser → Gateway :8080 → User Service :8081 → users_db
 | POST | `/auth/register` | Multipart student registration + payment slip |
 | POST | `/auth/login` | Email/password → application JWT |
 | POST | `/auth/google` | Google ID token → JWT (librarians) |
-| POST | `/auth/dev-login` | Demo login when `DEV_LOGIN_ENABLED=true` |
 
 ### Users — `/api/users`
 
@@ -96,7 +95,6 @@ Mutating `/api/users/**` and `/api/shelves/**` requests that include gateway hea
 | `JWT_EXPIRATION_MS` | Token lifetime (default 86400000) |
 | `GOOGLE_CLIENT_ID` | Google OAuth Web Client ID |
 | `LIBRARIAN_EMAIL` | Email that receives `LIBRARIAN` on first Google login |
-| `DEV_LOGIN_ENABLED` | Enable `/auth/dev-login` demo accounts |
 | `DB_HOST` / `DB_PORT` / `DB_USERNAME` / `DB_PASSWORD` | MySQL connection |
 | `UPLOADS_DIR` | Payment slip storage directory |
 

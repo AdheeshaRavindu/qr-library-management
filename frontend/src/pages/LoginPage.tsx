@@ -1,7 +1,7 @@
 import { GoogleLogin } from '@react-oauth/google'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
-import { registerStudent, TEST_STUDENTS } from '../api/auth'
+import { registerStudent } from '../api/auth'
 import { getErrorMessage } from '../api/client'
 import { useAuth } from '../auth/AuthContext'
 import { AuthLayout } from '../layouts/AuthLayout'
@@ -17,7 +17,7 @@ const fieldClass =
 const labelClass = 'mb-1 block text-xs font-semibold text-ink'
 
 export function LoginPage({ initialMode = 'login' }: { initialMode?: Mode }) {
-  const { isAuthenticated, user, login, loginWithPassword, loginAsTestStudent } = useAuth()
+  const { isAuthenticated, user, login, loginWithPassword } = useAuth()
   const navigate = useNavigate()
   const location = useLocation()
   const mode: Mode = location.pathname === '/register' ? 'register' : initialMode
@@ -114,20 +114,6 @@ export function LoginPage({ initialMode = 'login' }: { initialMode?: Mode }) {
       })
     } catch (err) {
       setError(getErrorMessage(err, 'Registration failed'))
-    } finally {
-      setLoading(false)
-    }
-  }
-
-  async function handleTestLogin(email: string) {
-    setLoading(true)
-    setError(null)
-    setSuccess(null)
-    try {
-      const authUser = await loginAsTestStudent(email)
-      navigate(authUser.role === 'LIBRARIAN' ? '/librarian' : '/student')
-    } catch (err) {
-      setError(getErrorMessage(err, 'Test login failed'))
     } finally {
       setLoading(false)
     }
@@ -232,30 +218,6 @@ export function LoginPage({ initialMode = 'login' }: { initialMode?: Mode }) {
               )}
             </div>
 
-            <div className="rounded-md border border-forest/15 bg-mist/60 p-2.5">
-              <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-forest">
-                Demo students
-              </p>
-              <p className="mt-0.5 text-[11px] text-ink/50">
-                Password <code className="text-danger">password123</code>
-              </p>
-              <div className="mt-2 grid grid-cols-2 gap-1.5">
-                {TEST_STUDENTS.map((student) => (
-                  <button
-                    key={student.email}
-                    type="button"
-                    disabled={loading}
-                    onClick={() => handleTestLogin(student.email)}
-                    className="rounded-md border border-ink/10 bg-white px-2 py-1.5 text-left transition hover:border-forest/40 hover:bg-paper disabled:opacity-50"
-                  >
-                    <span className="block truncate text-xs font-semibold text-ink">
-                      {student.label}
-                    </span>
-                    <span className="block truncate text-[10px] text-ink/45">{student.email}</span>
-                  </button>
-                ))}
-              </div>
-            </div>
           </div>
 
           {success ? <p className="mt-2 text-xs font-medium text-forest">{success}</p> : null}

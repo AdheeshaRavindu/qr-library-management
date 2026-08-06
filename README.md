@@ -114,9 +114,7 @@ Gateway CORS allows origin `http://localhost:5173` only (the Dockerized UI).
 | Account | How to login |
 |---|---|
 | Librarian | Google account matching `LIBRARIAN_EMAIL` |
-| Test Student One | Email `student1@test.local` / password `password123` |
-| Test Student Two | Email `student2@test.local` / password `password123` |
-| Dev login (if enabled) | `POST /auth/dev-login` with `{ "email": "student1@test.local" }` |
+| Student | Register via UI, await librarian approval, then email/password login |
 
 ## Swagger / OpenAPI
 

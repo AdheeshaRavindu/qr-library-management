@@ -41,16 +41,3 @@ export async function registerStudent(payload: {
   }
   return data.message || 'Registration submitted'
 }
-
-export async function loginWithDevEmail(email: string): Promise<AuthResponse> {
-  const { data } = await api.post<ApiResponse<AuthResponse>>('/auth/dev-login', { email })
-  if (!data.success || !data.data) {
-    throw new Error(data.message || 'Dev login failed')
-  }
-  return data.data
-}
-
-export const TEST_STUDENTS = [
-  { email: 'student1@test.local', label: 'Test Student One', password: 'password123' },
-  { email: 'student2@test.local', label: 'Test Student Two', password: 'password123' },
-] as const

@@ -28,7 +28,6 @@ public class AuthService {
     private final PaymentSlipStorage paymentSlipStorage;
     private final GoogleIdTokenVerifier verifier;
     private final String librarianEmail;
-    private final boolean devLoginEnabled;
 
     public AuthService(
             UserRepository userRepository,
@@ -36,14 +35,12 @@ public class AuthService {
             PasswordEncoder passwordEncoder,
             PaymentSlipStorage paymentSlipStorage,
             @Value("${slms.google.client-id}") String googleClientId,
-            @Value("${slms.librarian-email}") String librarianEmail,
-            @Value("${slms.dev-login-enabled:true}") boolean devLoginEnabled) {
+            @Value("${slms.librarian-email}") String librarianEmail) {
         this.userRepository = userRepository;
         this.jwtService = jwtService;
         this.passwordEncoder = passwordEncoder;
         this.paymentSlipStorage = paymentSlipStorage;
         this.librarianEmail = librarianEmail.toLowerCase();
-        this.devLoginEnabled = devLoginEnabled;
         this.verifier = new GoogleIdTokenVerifier.Builder(new NetHttpTransport(), GsonFactory.getDefaultInstance())
                 .setAudience(Collections.singletonList(googleClientId))
                 .build();
@@ -102,20 +99,6 @@ public class AuthService {
                 || !passwordEncoder.matches(password, user.getPasswordHash())) {
             throw new BusinessException("Invalid email or password");
         }
-
-        assertApproved(user);
-        return issueToken(user);
-    }
-
-    @Transactional
-    public AuthResponse loginWithDevEmail(String email) {
-        if (!devLoginEnabled) {
-            throw new BusinessException("Dev login is disabled");
-        }
-
-        String normalized = email.toLowerCase().trim();
-        User user = userRepository.findByEmail(normalized)
-                .orElseThrow(() -> new BusinessException("Unknown test user: " + normalized));
 
         assertApproved(user);
         return issueToken(user);
