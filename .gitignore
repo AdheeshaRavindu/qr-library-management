@@ -21,3 +21,9 @@ Thumbs.db
 
 # Logs
 *.log
+
+# Cursor / local agent (not part of the product)
+.cursor/
+
+# Historical assignment dump (use docs/MEMBER_*.md + README instead)
+Smart Library Management System.md

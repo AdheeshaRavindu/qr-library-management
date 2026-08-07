@@ -2,6 +2,12 @@
 
 Microservices-based library management system with Google OAuth 2.0 login, JWT-secured API Gateway, per-service API key enforcement, Redis rate limiting, QR-based book copy tracking, borrow/reservation workflows, RabbitMQ notifications, and a React web UI.
 
+The repository / coursework title is **SLMS (Smart Library Management System)**; the React UI and OpenAPI titles often use the product name **Horizon Library**.
+
+## Disclaimer
+
+This is an **educational demo**. Horizon Library branding and images (campus logo, library hero) are for coursework only. If you reuse or deploy this project, **remove or replace those assets** first. Full details: [docs/DISCLAIMER.md](docs/DISCLAIMER.md).
+
 ## Architecture
 
 ```text
@@ -18,15 +24,15 @@ API Gateway :8080  -- CORS (localhost:5173) -- Rate limit (Redis) -- inject X-AP
 
 | Service | Port | Responsibility |
 |---|---|---|
-| API Gateway | 8080 | Routing, OAuth/JWT validation, CORS, rate limiting, API key injection |
-| User Service | 8081 | Google OAuth token verify, users, shelves, student registration |
+| API Gateway | 8080 | Routing, JWT validation, CORS, rate limiting, API key injection |
+| User Service | 8081 | Google OAuth token verify, JWT issuance, users, shelves, student registration |
 | Book Service | 8082 | Titles, copies, categories, QR codes |
-| Borrow Service | 8083 | Borrow, return, reservations, overdue |
+| Borrow Service | 8083 | Borrow, return, reservations, overdue, circulation records |
 | Notification Service | 8084 | Event-driven in-app notifications |
 | Redis | 6379 | Gateway rate-limit counters |
-| MySQL | 3306 | Four databases (`users_db`, `books_db`, `borrow_db`, `notification_db`) |
+| MySQL | 3307→3306 | Four databases (`users_db`, `books_db`, `borrow_db`, `notification_db`); host port **3307** |
 | RabbitMQ | 25672→5672 / 15672 | Borrow/return/reservation events (host AMQP: 25672) |
-| React Frontend | 5173 | Student + librarian UI |
+| React Frontend | 5173 | Student + librarian UI (Horizon Library) |
 
 ## Prerequisites
 
@@ -71,11 +77,15 @@ docker compose up --build frontend
 2. Client calls `POST /auth/google` on the gateway with `{ "idToken": "..." }`.
 3. User service verifies the token against `GOOGLE_CLIENT_ID`, creates/updates the user, and issues an application **JWT**.
 4. Client sends `Authorization: Bearer <jwt>` on all `/api/**` requests through the gateway.
-5. Gateway validates the JWT and forwards `X-User-Id` / `X-User-Email` / `X-User-Role` plus the shared `X-API-Key` to microservices.
+5. Gateway validates the **JWT** (it does not verify Google tokens) and forwards `X-User-Id` / `X-User-Email` / `X-User-Role` plus the shared `X-API-Key` to microservices.
 
-Students may also use email/password registration + librarian approval (`POST /auth/register`, `POST /auth/login`).
+Students use email/password registration + librarian approval, then login:
 
-First Google/dev user matching `LIBRARIAN_EMAIL` receives the `LIBRARIAN` role.
+- `POST /auth/register` — **multipart/form-data** fields: `email`, `password`, `fullName`, `age`, `school`, `paymentSlip` (JPEG/PNG/PDF, max 5MB). Account stays `PENDING` until approved.
+- `PATCH /api/users/{id}/approval` — librarian sets `APPROVED` or `REJECTED`.
+- `POST /auth/login` — `{ "email", "password" }` → application JWT.
+
+The first Google user whose email matches `LIBRARIAN_EMAIL` receives the `LIBRARIAN` role.
 
 ## API Key Security
 
@@ -114,13 +124,11 @@ Gateway CORS allows origin `http://localhost:5173` only (the Dockerized UI).
 | Account | How to login |
 |---|---|
 | Librarian | Google account matching `LIBRARIAN_EMAIL` |
-| Test Student One | Email `student1@test.local` / password `password123` |
-| Test Student Two | Email `student2@test.local` / password `password123` |
-| Dev login (if enabled) | `POST /auth/dev-login` with `{ "email": "student1@test.local" }` |
+| Student | Register via UI, await librarian approval, then email/password login |
 
 ## Swagger / OpenAPI
 
-Interactive docs (use **Authorize** → enter `X-API-Key`):
+See [docs/SWAGGER.md](docs/SWAGGER.md) for Authorize rules (API key vs JWT) and URLs:
 
 | Service | Swagger UI |
 |---|---|
@@ -153,7 +161,7 @@ In [Google Cloud Console](https://console.cloud.google.com/) → Credentials →
 | Role | Routes |
 |---|---|
 | Student | Dashboard, search, book detail/reserve, borrowed, reservations, notifications, profile |
-| Librarian | Dashboard, books/copies + QR, categories, shelves, scan borrow, scan return, reservations, overdue, users |
+| Librarian | Dashboard, books/copies + QR, categories, shelves, scan borrow, scan return, reservations, overdue, circulation, users |
 
 ## Local Development (without Docker)
 
@@ -165,15 +173,16 @@ In [Google Cloud Console](https://console.cloud.google.com/) → Credentials →
 
 ## Demo Flow (via Gateway)
 
-1. Login → JWT  
-2. `POST /api/categories`  
-3. `POST /api/books`  
-4. `POST /api/books/{titleId}/copies`  
-5. `GET /api/copies/scan/{qrToken}` (token from copy create / QR label; unknown token → 404)  
-6. `POST /api/borrow`  
-7. `POST /api/reservations`  
-8. `POST /api/return`  
-9. `GET /api/notifications?userId=`
+1. Librarian Google login (or student register → approve → login) → JWT  
+2. `POST /api/shelves` (needed before creating copies)  
+3. `POST /api/categories`  
+4. `POST /api/books`  
+5. `POST /api/books/{titleId}/copies` (`shelfId` + matching `shelfCode`, status `AVAILABLE`)  
+6. `GET /api/copies/scan/{qrToken}` (token from copy create / QR label; unknown token → 404)  
+7. `POST /api/borrow` (`copyId`, `userId`)  
+8. `POST /api/reservations`  
+9. `POST /api/return`  
+10. `GET /api/notifications?userId=`
 
 ## Book copies, stock, and internal APIs
 
@@ -231,9 +240,17 @@ Used by **borrow-service** with shared `X-API-Key` (not intended for browser cli
 
 See [.env.example](.env.example). Important keys: `JWT_SECRET`, `SLMS_API_KEY`, `GOOGLE_CLIENT_ID`, `LIBRARIAN_EMAIL`, `RATE_LIMIT_REPLENISH`, `RATE_LIMIT_BURST`.
 
-## Report outline
+## Documentation
 
-See [docs/REPORT_OUTLINE.md](docs/REPORT_OUTLINE.md) for the coursework report structure and contribution matrix.
+| Doc | Contents |
+|-----|----------|
+| [docs/MEMBER_1.md](docs/MEMBER_1.md) | Auth, users, shelves, API gateway |
+| [docs/MEMBER_2.md](docs/MEMBER_2.md) | Books, categories, copies, QR |
+| [docs/MEMBER_3.md](docs/MEMBER_3.md) | Borrow, return, reservations, notifications |
+| [docs/SWAGGER.md](docs/SWAGGER.md) | Swagger URLs and how to Authorize |
+| [docs/DISCLAIMER.md](docs/DISCLAIMER.md) | Educational demo; Horizon images must be replaced if reused |
+
+Service READMEs: [user-service](user-service/README.md), [borrow-service](borrow-service/README.md), [notification-service](notification-service/README.md).
 
 ## Notes
 

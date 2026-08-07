@@ -6,7 +6,7 @@ import {
   useState,
   type ReactNode,
 } from 'react'
-import { loginWithDevEmail, loginWithEmailPassword, loginWithGoogle } from '../api/auth'
+import { loginWithEmailPassword, loginWithGoogle } from '../api/auth'
 import { STORAGE_KEY } from '../api/client'
 import type { AuthResponse, AuthUser, UserRole } from '../types/api'
 
@@ -15,7 +15,6 @@ interface AuthContextValue {
   isAuthenticated: boolean
   login: (idToken: string) => Promise<AuthUser>
   loginWithPassword: (email: string, password: string) => Promise<AuthUser>
-  loginAsTestStudent: (email: string) => Promise<AuthUser>
   logout: () => void
   hasRole: (role: UserRole) => boolean
 }
@@ -62,11 +61,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [persist],
   )
 
-  const loginAsTestStudent = useCallback(
-    async (email: string) => persist(toAuthUser(await loginWithDevEmail(email))),
-    [persist],
-  )
-
   const logout = useCallback(() => {
     localStorage.removeItem(STORAGE_KEY)
     setUser(null)
@@ -78,11 +72,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       isAuthenticated: !!user,
       login,
       loginWithPassword,
-      loginAsTestStudent,
       logout,
       hasRole: (role) => user?.role === role,
     }),
-    [user, login, loginWithPassword, loginAsTestStudent, logout],
+    [user, login, loginWithPassword, logout],
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

@@ -1,6 +1,6 @@
 # User & Auth Service
 
-Horizon Library microservice responsible for authentication, user accounts, payment-slip registration, and shelf catalog metadata.
+SLMS microservice for authentication, user accounts, payment-slip registration, and shelf catalog metadata. (UI product name: **Horizon Library**.)
 
 | Item | Value |
 |------|--------|
@@ -31,10 +31,22 @@ Browser → Gateway :8080 → User Service :8081 → users_db
 
 | Method | Path | Description |
 |--------|------|-------------|
-| POST | `/auth/register` | Multipart student registration + payment slip |
-| POST | `/auth/login` | Email/password → application JWT |
-| POST | `/auth/google` | Google ID token → JWT (librarians) |
-| POST | `/auth/dev-login` | Demo login when `DEV_LOGIN_ENABLED=true` |
+| POST | `/auth/register` | Multipart student registration + payment slip (see fields below) |
+| POST | `/auth/login` | Email/password → application JWT (approved students) |
+| POST | `/auth/google` | Google ID token → JWT (librarian email mapping on first login) |
+
+#### `POST /auth/register` (multipart/form-data)
+
+| Field | Type | Notes |
+|-------|------|--------|
+| `email` | text | Required |
+| `password` | text | Required |
+| `fullName` | text | Required |
+| `age` | text/number | Required |
+| `school` | text | Required |
+| `paymentSlip` | file | Required; JPEG, PNG, or PDF; max 5MB |
+
+Account is created with approval status `PENDING`. Librarian approves via `PATCH /api/users/{id}/approval` with `{ "status": "APPROVED" }` (or `REJECTED`) before the student can log in.
 
 ### Users — `/api/users`
 
@@ -80,7 +92,7 @@ X-API-Key: <SLMS_API_KEY>
 
 1. Open http://localhost:8081/swagger-ui.html
 2. Click **Authorize**
-3. Enter the same value as `SLMS_API_KEY` (default in local config: `change-me-slms-api-key`)
+3. Enter the same value as `SLMS_API_KEY` (default in local config: `change-me-slms-api-key`) — **not** a JWT
 4. Call endpoints from the UI
 
 ## Soft role guard
@@ -96,7 +108,6 @@ Mutating `/api/users/**` and `/api/shelves/**` requests that include gateway hea
 | `JWT_EXPIRATION_MS` | Token lifetime (default 86400000) |
 | `GOOGLE_CLIENT_ID` | Google OAuth Web Client ID |
 | `LIBRARIAN_EMAIL` | Email that receives `LIBRARIAN` on first Google login |
-| `DEV_LOGIN_ENABLED` | Enable `/auth/dev-login` demo accounts |
 | `DB_HOST` / `DB_PORT` / `DB_USERNAME` / `DB_PASSWORD` | MySQL connection |
 | `UPLOADS_DIR` | Payment slip storage directory |
 

@@ -1,32 +1,42 @@
-# React + TypeScript + Vite
+# SLMS Frontend (Horizon Library)
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+React + Vite SPA for students and librarians. Talks only to the API Gateway.
 
-Currently, two official plugins are available:
+**Disclaimer:** Horizon Library logo and hero images in `src/assets/` are for educational demo use only. Remove or replace them before any other reuse — see [docs/DISCLAIMER.md](../docs/DISCLAIMER.md).
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+| Item | Value |
+|------|--------|
+| Dev server / Docker UI | http://localhost:5173 |
+| API base | `VITE_API_BASE_URL` (default `http://localhost:8080`) |
+| Google Client ID | `VITE_GOOGLE_CLIENT_ID` (must match backend `GOOGLE_CLIENT_ID`) |
 
-## React Compiler
+## Local development
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+With the API stack running (e.g. `docker compose up` from the repo root):
 
-## Expanding the Oxlint configuration
-
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `oxlint-tsgolint` and editing `.oxlintrc.json`:
-
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
+```bash
+cd frontend
+cp .env.example .env
+# Set VITE_GOOGLE_CLIENT_ID to the same Client ID as the backend
+npm install
+npm run dev
 ```
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+Dockerized UI (Nginx) is started by root `docker compose` on port **5173**.
+
+### Google OAuth (librarian)
+
+In [Google Cloud Console](https://console.cloud.google.com/) → Credentials → OAuth Web client:
+
+- **Authorized JavaScript origins:** `http://localhost:5173`
+- **Authorized redirect URIs:** `http://localhost:5173` (if required)
+
+## Routes
+
+| Role | Areas |
+|------|--------|
+| Student | Dashboard, search, book detail / reserve, borrowed, reservations, notifications, profile |
+| Librarian | Dashboard, books/copies + QR, categories, shelves, scan borrow, scan return, reservations, overdue, circulation, users |
+| Public | Login, student register (`/register`) |
+
+Students register with multipart payment slip via the UI; librarians sign in with Google when their email matches `LIBRARIAN_EMAIL`.
