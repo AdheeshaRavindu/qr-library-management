@@ -7,7 +7,6 @@ import com.slms.book.repository.CategoryRepository;
 import com.slms.common.exception.BusinessException;
 import com.slms.common.exception.ResourceNotFoundException;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
@@ -19,18 +18,12 @@ public class CategoryService {
     public CategoryService(CategoryRepository categoryRepository) {
         this.categoryRepository = categoryRepository;
     }
-
-    @Transactional(readOnly = true)
     public List<CategoryResponse> getAll() {
         return categoryRepository.findAll().stream().map(this::toResponse).toList();
     }
-
-    @Transactional(readOnly = true)
     public CategoryResponse getById(Long id) {
         return toResponse(findCategory(id));
     }
-
-    @Transactional
     public CategoryResponse create(CategoryRequest request) {
         if (categoryRepository.findByNameIgnoreCase(request.name()).isPresent()) {
             throw new BusinessException("A category with this name already exists");
@@ -40,8 +33,6 @@ public class CategoryService {
         category.setDescription(request.description());
         return toResponse(categoryRepository.save(category));
     }
-
-    @Transactional
     public CategoryResponse update(Long id, CategoryRequest request) {
         Category category = findCategory(id);
         categoryRepository.findByNameIgnoreCase(request.name())
@@ -53,8 +44,6 @@ public class CategoryService {
         category.setDescription(request.description());
         return toResponse(categoryRepository.save(category));
     }
-
-    @Transactional
     public void delete(Long id) {
         if (!categoryRepository.existsById(id)) {
             throw new ResourceNotFoundException("Category not found: " + id);

@@ -11,7 +11,6 @@ import com.slms.common.event.ReservationCreatedEvent;
 import com.slms.common.exception.BusinessException;
 import com.slms.common.exception.ResourceNotFoundException;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
 import java.util.List;
@@ -31,8 +30,6 @@ public class ReservationService {
         this.userServiceClient = userServiceClient;
         this.eventPublisher = eventPublisher;
     }
-
-    @Transactional
     public ReservationResponse create(ReservationRequest request) {
         userServiceClient.getUser(request.userId());
 
@@ -68,8 +65,6 @@ public class ReservationService {
 
         return toResponse(saved);
     }
-
-    @Transactional(readOnly = true)
     public List<ReservationResponse> getAll(Long userId) {
         if (userId != null) {
             return reservationRepository.findByUserIdOrderByCreatedAtDesc(userId)
@@ -77,13 +72,9 @@ public class ReservationService {
         }
         return reservationRepository.findAll().stream().map(this::toResponse).toList();
     }
-
-    @Transactional(readOnly = true)
     public ReservationResponse getById(Long id) {
         return toResponse(findReservation(id));
     }
-
-    @Transactional
     public ReservationResponse cancel(Long id) {
         Reservation reservation = findReservation(id);
         if (reservation.getStatus() == ReservationStatus.CANCELLED
@@ -100,7 +91,6 @@ public class ReservationService {
     /**
      * When a student borrows a title, fulfill their WAITING/READY hold and compact the queue.
      */
-    @Transactional
     public void fulfillOnBorrow(Long titleId, Long userId) {
         reservationRepository.findByTitleIdAndUserIdAndStatusIn(
                         titleId,
@@ -112,8 +102,6 @@ public class ReservationService {
                     reindexWaiting(titleId);
                 });
     }
-
-    @Transactional
     public void reindexWaiting(Long titleId) {
         List<Reservation> waiting = reservationRepository
                 .findByTitleIdAndStatusOrderByQueuePositionAsc(titleId, ReservationStatus.WAITING);

@@ -10,7 +10,6 @@ import com.slms.common.enums.BookCopyStatus;
 import com.slms.common.exception.BusinessException;
 import com.slms.common.exception.ResourceNotFoundException;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.UUID;
@@ -26,18 +25,15 @@ public class BookCopyService {
         this.bookTitleService = bookTitleService;
     }
 
-    @Transactional(readOnly = true)
     public List<BookCopyResponse> getByTitleId(Long titleId) {
         bookTitleService.getById(titleId);
         return bookCopyRepository.findByTitleId(titleId).stream().map(this::toResponse).toList();
     }
 
-    @Transactional(readOnly = true)
     public BookCopyResponse getById(Long copyId) {
         return toResponse(findCopy(copyId));
     }
 
-    @Transactional(readOnly = true)
     public BookCopyResponse scanByQrToken(String qrToken) {
         BookCopy copy = bookCopyRepository.findByQrToken(qrToken)
                 .orElseThrow(() -> new ResourceNotFoundException(
@@ -45,7 +41,6 @@ public class BookCopyService {
         return toResponse(copy);
     }
 
-    @Transactional
     public BookCopyResponse createCopy(Long titleId, BookCopyRequest request) {
         BookTitle title = bookTitleService.findTitle(titleId);
 
@@ -56,7 +51,7 @@ public class BookCopyService {
         String token = "COPY-" + UUID.randomUUID().toString().replace("-", "").substring(0, 12).toUpperCase();
 
         BookCopy copy = new BookCopy();
-        copy.setTitle(title);
+        copy.setTitleId(title.getId());
         copy.setShelfId(request.shelfId());
         copy.setShelfCode(request.shelfCode().trim());
         copy.setStatus(request.status() != null ? request.status() : BookCopyStatus.AVAILABLE);
@@ -66,14 +61,12 @@ public class BookCopyService {
         return toResponse(bookCopyRepository.save(copy));
     }
 
-    @Transactional
     public BookCopyResponse updateStatus(Long copyId, CopyStatusUpdateRequest request) {
         BookCopy copy = findCopy(copyId);
         copy.setStatus(request.status());
         return toResponse(bookCopyRepository.save(copy));
     }
 
-    @Transactional
     public void deleteCopy(Long copyId) {
         BookCopy copy = findCopy(copyId);
         if (copy.getStatus() == BookCopyStatus.BORROWED) {
@@ -88,14 +81,15 @@ public class BookCopyService {
     }
 
     private BookCopyResponse toResponse(BookCopy copy) {
+        BookTitle title = bookTitleService.findTitle(copy.getTitleId());
         return new BookCopyResponse(
                 copy.getId(),
                 copy.getCopyCode(),
                 copy.getQrToken(),
-                copy.getTitle().getId(),
-                copy.getTitle().getTitle(),
-                copy.getTitle().getAuthor(),
-                copy.getTitle().getIsbn(),
+                title.getId(),
+                title.getTitle(),
+                title.getAuthor(),
+                title.getIsbn(),
                 copy.getShelfId(),
                 copy.getShelfCode(),
                 copy.getStatus(),

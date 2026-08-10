@@ -2,6 +2,8 @@
 
 Interactive API docs run on each microservice. Use them for exploration and contract checks. For end-to-end demos (browser or Postman), prefer the **API Gateway** with a JWT.
 
+Backends persist to **MongoDB** (database-per-service). See [DATA.md](DATA.md).
+
 ## Swagger UI URLs
 
 | Service | Swagger UI | OpenAPI JSON |
@@ -42,6 +44,7 @@ Multipart register (`POST /auth/register`) is awkward in Swagger; use the UI at 
 | [MEMBER_1.md](MEMBER_1.md) | Auth, users, shelves, gateway |
 | [MEMBER_2.md](MEMBER_2.md) | Books, categories, copies, QR |
 | [MEMBER_3.md](MEMBER_3.md) | Borrow, return, reservations, notifications |
+| [DATA.md](DATA.md) | MongoDB databases, collections, IDs |
 
 ## Tips
 

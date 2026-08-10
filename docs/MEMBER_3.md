@@ -4,13 +4,24 @@
 
 | Item | Value |
 |------|--------|
-| Borrow service | `:8083` / DB `borrow_db` |
-| Notification service | `:8084` / DB `notification_db` |
+| Borrow service | `:8083` / DB `borrow_db` (MongoDB) |
+| Notification service | `:8084` / DB `notification_db` (MongoDB) |
 | Swagger | http://localhost:8083/swagger-ui.html · http://localhost:8084/swagger-ui.html — see [SWAGGER.md](SWAGGER.md) |
 
 Prefer gateway: `http://localhost:8080` with `Authorization: Bearer <JWT>`.
 
-Events: borrow-service publishes to RabbitMQ; notification-service consumes and stores in-app notifications.
+Events: borrow-service publishes to RabbitMQ; notification-service consumes and stores in-app notifications in MongoDB.
+
+## Persistence
+
+| Service | MongoDB database | Collections |
+|---------|------------------|-------------|
+| borrow-service | `borrow_db` | `borrow_records`, `reservations`, `counters` |
+| notification-service | `notification_db` | `notifications`, `counters` |
+
+- Spring Data MongoDB; env `MONGODB_URI` per service (Compose sets `mongodb://mongo:27017/<db>`)
+- Notification documents are written from RabbitMQ consumers (not created by a public POST)
+- Details: [DATA.md](DATA.md)
 
 ---
 
@@ -91,4 +102,4 @@ Optional extras: `/api/borrow/overdue`, `/api/borrow/records`, `/api/borrow/user
 ## See also
 
 - [borrow-service/README.md](../borrow-service/README.md) · [notification-service/README.md](../notification-service/README.md)
-- [MEMBER_1.md](MEMBER_1.md) · [MEMBER_2.md](MEMBER_2.md) · [SWAGGER.md](SWAGGER.md)
+- [MEMBER_1.md](MEMBER_1.md) · [MEMBER_2.md](MEMBER_2.md) · [SWAGGER.md](SWAGGER.md) · [DATA.md](DATA.md)

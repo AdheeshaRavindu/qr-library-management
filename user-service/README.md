@@ -5,7 +5,7 @@ SLMS microservice for authentication, user accounts, payment-slip registration, 
 | Item | Value |
 |------|--------|
 | Port | `8081` |
-| Database | `users_db` (MySQL) |
+| Persistence | Spring Data MongoDB → `users_db` |
 | Swagger UI | http://localhost:8081/swagger-ui.html |
 | OpenAPI JSON | http://localhost:8081/v3/api-docs |
 | API key header | `X-API-Key` |
@@ -108,8 +108,10 @@ Mutating `/api/users/**` and `/api/shelves/**` requests that include gateway hea
 | `JWT_EXPIRATION_MS` | Token lifetime (default 86400000) |
 | `GOOGLE_CLIENT_ID` | Google OAuth Web Client ID |
 | `LIBRARIAN_EMAIL` | Email that receives `LIBRARIAN` on first Google login |
-| `DB_HOST` / `DB_PORT` / `DB_USERNAME` / `DB_PASSWORD` | MySQL connection |
+| `MONGODB_URI` | MongoDB connection (e.g. `mongodb://localhost:27017/users_db`) |
 | `UPLOADS_DIR` | Payment slip storage directory |
+
+Collections and Long ID sequences: [docs/DATA.md](../docs/DATA.md).
 
 ## Run locally
 
@@ -119,7 +121,7 @@ With the stack via Docker Compose from the repo root:
 docker compose up --build user-service
 ```
 
-Or as a JAR (MySQL + shared env required):
+Or as a JAR (MongoDB + shared env required):
 
 ```bash
 mvn -pl user-service -am package -DskipTests

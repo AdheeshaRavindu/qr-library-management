@@ -7,7 +7,6 @@ import com.slms.common.enums.BorrowStatus;
 import com.slms.common.event.BookOverdueEvent;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
-import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
 import java.util.List;
@@ -26,7 +25,6 @@ public class OverdueScheduler {
     }
 
     @Scheduled(cron = "0 0 8 * * *")
-    @Transactional
     public void markOverdueAndNotify() {
         List<BorrowRecord> overdueRecords = borrowRecordRepository.findByStatusAndDueDateBefore(
                 BorrowStatus.ACTIVE, Instant.now());

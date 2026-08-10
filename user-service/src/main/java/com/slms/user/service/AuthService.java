@@ -14,7 +14,6 @@ import com.slms.user.repository.UserRepository;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.util.Collections;
@@ -45,8 +44,6 @@ public class AuthService {
                 .setAudience(Collections.singletonList(googleClientId))
                 .build();
     }
-
-    @Transactional
     public void registerStudent(
             String email,
             String password,
@@ -87,8 +84,6 @@ public class AuthService {
         user.setApprovalStatus(ApprovalStatus.PENDING);
         userRepository.save(user);
     }
-
-    @Transactional(readOnly = true)
     public AuthResponse loginWithPassword(String email, String password) {
         String normalized = email == null ? "" : email.toLowerCase().trim();
         User user = userRepository.findByEmail(normalized)
@@ -103,8 +98,6 @@ public class AuthService {
         assertApproved(user);
         return issueToken(user);
     }
-
-    @Transactional
     public AuthResponse loginWithGoogle(String idToken) {
         GoogleIdToken googleToken = verifyGoogleToken(idToken);
         GoogleIdToken.Payload payload = googleToken.getPayload();

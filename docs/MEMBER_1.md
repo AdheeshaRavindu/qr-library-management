@@ -6,10 +6,17 @@
 |------|--------|
 | User service port | `8081` |
 | Gateway port | `8080` |
-| Database | `users_db` |
+| Database | `users_db` (MongoDB) |
 | Swagger | http://localhost:8081/swagger-ui.html — see [SWAGGER.md](SWAGGER.md) |
 
 Prefer all client calls via the gateway: `http://localhost:8080` with `Authorization: Bearer <JWT>`.
+
+## Persistence
+
+- Store: **MongoDB** database `users_db` (Spring Data MongoDB)
+- Collections: `users`, `shelves` (+ `counters` for Long IDs)
+- Env: `MONGODB_URI` (Compose: `mongodb://mongo:27017/users_db`)
+- Details: [DATA.md](DATA.md)
 
 ---
 
@@ -128,4 +135,4 @@ Not for browser / Postman via gateway UI flows.
 ## See also
 
 - [user-service/README.md](../user-service/README.md)
-- [MEMBER_2.md](MEMBER_2.md) · [MEMBER_3.md](MEMBER_3.md) · [SWAGGER.md](SWAGGER.md)
+- [MEMBER_2.md](MEMBER_2.md) · [MEMBER_3.md](MEMBER_3.md) · [SWAGGER.md](SWAGGER.md) · [DATA.md](DATA.md)

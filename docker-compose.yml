@@ -1,18 +1,13 @@
 services:
-  mysql:
-    image: mysql:8.0
-    container_name: slms-mysql
-    environment:
-      MYSQL_ROOT_PASSWORD: root123
-      MYSQL_USER: slms
-      MYSQL_PASSWORD: slms123
+  mongo:
+    image: mongo:7
+    container_name: slms-mongo
     ports:
-      - "3307:3306"
+      - "27017:27017"
     volumes:
-      - mysql_data:/var/lib/mysql
-      - ./docker/mysql/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+      - mongo_data:/data/db
     healthcheck:
-      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uslms", "-pslms123"]
+      test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping')"]
       interval: 10s
       timeout: 5s
       retries: 10
@@ -50,10 +45,7 @@ services:
         SERVICE_MODULE: user-service
     container_name: slms-user-service
     environment:
-      DB_HOST: mysql
-      DB_PORT: 3306
-      DB_USERNAME: slms
-      DB_PASSWORD: slms123
+      MONGODB_URI: mongodb://mongo:27017/users_db
       JWT_SECRET: ${JWT_SECRET:-change-me-to-a-secure-secret-at-least-32-chars}
       JWT_EXPIRATION_MS: 86400000
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-your-google-client-id.apps.googleusercontent.com}
@@ -63,7 +55,7 @@ services:
     volumes:
       - user_uploads:/data/uploads
     depends_on:
-      mysql:
+      mongo:
         condition: service_healthy
     ports:
       - "8081:8081"
@@ -76,17 +68,14 @@ services:
         SERVICE_MODULE: book-service
     container_name: slms-book-service
     environment:
-      DB_HOST: mysql
-      DB_PORT: 3306
-      DB_USERNAME: slms
-      DB_PASSWORD: slms123
+      MONGODB_URI: mongodb://mongo:27017/books_db
       JWT_SECRET: ${JWT_SECRET:-change-me-to-a-secure-secret-at-least-32-chars}
       SLMS_API_KEY: ${SLMS_API_KEY:-change-me-slms-api-key}
       UPLOADS_DIR: /data/uploads
     volumes:
       - book_uploads:/data/uploads
     depends_on:
-      mysql:
+      mongo:
         condition: service_healthy
     ports:
       - "8082:8082"
@@ -99,10 +88,7 @@ services:
         SERVICE_MODULE: borrow-service
     container_name: slms-borrow-service
     environment:
-      DB_HOST: mysql
-      DB_PORT: 3306
-      DB_USERNAME: slms
-      DB_PASSWORD: slms123
+      MONGODB_URI: mongodb://mongo:27017/borrow_db
       JWT_SECRET: ${JWT_SECRET:-change-me-to-a-secure-secret-at-least-32-chars}
       RABBITMQ_HOST: rabbitmq
       RABBITMQ_PORT: 5672
@@ -110,7 +96,7 @@ services:
       BOOK_SERVICE_URL: http://book-service:8082
       SLMS_API_KEY: ${SLMS_API_KEY:-change-me-slms-api-key}
     depends_on:
-      mysql:
+      mongo:
         condition: service_healthy
       rabbitmq:
         condition: service_healthy
@@ -129,17 +115,14 @@ services:
         SERVICE_MODULE: notification-service
     container_name: slms-notification-service
     environment:
-      DB_HOST: mysql
-      DB_PORT: 3306
-      DB_USERNAME: slms
-      DB_PASSWORD: slms123
+      MONGODB_URI: mongodb://mongo:27017/notification_db
       JWT_SECRET: ${JWT_SECRET:-change-me-to-a-secure-secret-at-least-32-chars}
       RABBITMQ_HOST: rabbitmq
       RABBITMQ_PORT: 5672
       USER_SERVICE_URL: http://user-service:8081
       SLMS_API_KEY: ${SLMS_API_KEY:-change-me-slms-api-key}
     depends_on:
-      mysql:
+      mongo:
         condition: service_healthy
       rabbitmq:
         condition: service_healthy
@@ -191,6 +174,6 @@ services:
       - api-gateway
 
 volumes:
-  mysql_data:
+  mongo_data:
   user_uploads:
   book_uploads:
