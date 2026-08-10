@@ -2,13 +2,13 @@ package com.slms.borrow.repository;
 
 import com.slms.borrow.entity.Reservation;
 import com.slms.common.enums.ReservationStatus;
-import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.mongodb.repository.MongoRepository;
 
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
-public interface ReservationRepository extends JpaRepository<Reservation, Long> {
+public interface ReservationRepository extends MongoRepository<Reservation, Long> {
 
     List<Reservation> findByTitleIdAndStatusOrderByQueuePositionAsc(Long titleId, ReservationStatus status);
 

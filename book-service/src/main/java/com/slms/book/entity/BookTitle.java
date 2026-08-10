@@ -1,30 +1,28 @@
 package com.slms.book.entity;
 
-import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
+import org.springframework.data.annotation.CreatedDate;
+import org.springframework.data.annotation.Id;
+import org.springframework.data.annotation.LastModifiedDate;
+import org.springframework.data.mongodb.core.index.Indexed;
+import org.springframework.data.mongodb.core.mapping.Document;
 
 import java.time.Instant;
-import java.util.ArrayList;
-import java.util.List;
 
-@Entity
-@Table(name = "book_titles")
+@Document(collection = "book_titles")
 @Getter
 @Setter
 public class BookTitle {
 
     @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(nullable = false, unique = true)
+    @Indexed(unique = true)
     private String isbn;
 
-    @Column(nullable = false)
     private String title;
 
-    @Column(nullable = false)
     private String author;
 
     private String publisher;
@@ -35,26 +33,11 @@ public class BookTitle {
     /** Relative filename under slms.uploads.dir; null when no cover. */
     private String coverImagePath;
 
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "category_id")
-    private Category category;
+    private Long categoryId;
 
-    @OneToMany(mappedBy = "title", cascade = CascadeType.ALL, orphanRemoval = true)
-    private List<BookCopy> copies = new ArrayList<>();
-
-    @Column(nullable = false, updatable = false)
+    @CreatedDate
     private Instant createdAt;
 
+    @LastModifiedDate
     private Instant updatedAt;
-
-    @PrePersist
-    void onCreate() {
-        createdAt = Instant.now();
-        updatedAt = createdAt;
-    }
-
-    @PreUpdate
-    void onUpdate() {
-        updatedAt = Instant.now();
-    }
 }

@@ -1,6 +1,6 @@
 # Smart Library Management System (SLMS)
 
-Microservices-based library management system with Google OAuth 2.0 login, JWT-secured API Gateway, per-service API key enforcement, Redis rate limiting, QR-based book copy tracking, borrow/reservation workflows, RabbitMQ notifications, and a React web UI.
+Microservices-based library management system with Google OAuth 2.0 login, JWT-secured API Gateway, per-service API key enforcement, Redis rate limiting, QR-based book copy tracking, borrow/reservation workflows, RabbitMQ notifications, MongoDB persistence, and a React web UI.
 
 The repository / coursework title is **SLMS (Smart Library Management System)**; the React UI and OpenAPI titles often use the product name **Horizon Library**.
 
@@ -16,10 +16,10 @@ Browser (http://localhost:5173)
         v
 API Gateway :8080  -- CORS (localhost:5173) -- Rate limit (Redis) -- inject X-API-Key
         |
-        +-- user-service :8081      (users_db)
-        +-- book-service :8082      (books_db)
-        +-- borrow-service :8083    (borrow_db) --WebClient+API key--> user/book
-        +-- notification-service :8084 (notification_db) <-- RabbitMQ events
+        +-- user-service :8081      → MongoDB users_db
+        +-- book-service :8082      → MongoDB books_db
+        +-- borrow-service :8083    → MongoDB borrow_db  --WebClient+API key--> user/book
+        +-- notification-service :8084 → MongoDB notification_db  <-- RabbitMQ events
 ```
 
 | Service | Port | Responsibility |
@@ -30,7 +30,7 @@ API Gateway :8080  -- CORS (localhost:5173) -- Rate limit (Redis) -- inject X-AP
 | Borrow Service | 8083 | Borrow, return, reservations, overdue, circulation records |
 | Notification Service | 8084 | Event-driven in-app notifications |
 | Redis | 6379 | Gateway rate-limit counters |
-| MySQL | 3307→3306 | Four databases (`users_db`, `books_db`, `borrow_db`, `notification_db`); host port **3307** |
+| MongoDB | 27017 | Four databases (`users_db`, `books_db`, `borrow_db`, `notification_db`) |
 | RabbitMQ | 25672→5672 / 15672 | Borrow/return/reservation events (host AMQP: 25672) |
 | React Frontend | 5173 | Student + librarian UI (Horizon Library) |
 
@@ -38,7 +38,7 @@ API Gateway :8080  -- CORS (localhost:5173) -- Rate limit (Redis) -- inject X-AP
 
 - Docker & Docker Compose (recommended)
 - Google OAuth Client ID (Web application)
-- Optional for local JARs: Java 21, Maven 3.9+, Node.js 20+, MySQL, RabbitMQ, Redis
+- Optional for local JARs: Java 21, Maven 3.9+, Node.js 20+, MongoDB, RabbitMQ, Redis
 
 ## Quick Start (Docker)
 
@@ -165,11 +165,10 @@ In [Google Cloud Console](https://console.cloud.google.com/) → Credentials →
 
 ## Local Development (without Docker)
 
-1. Start MySQL, RabbitMQ, and Redis locally.
-2. Run MySQL init script: `docker/mysql/init.sql`
-3. Export `SLMS_API_KEY`, `JWT_SECRET`, `REDIS_HOST`, etc.
-4. Build: `mvn clean package -DskipTests`
-5. Start each JAR (user, book, borrow, notification, api-gateway).
+1. Start MongoDB, RabbitMQ, and Redis locally.
+2. Export `MONGODB_URI`, `SLMS_API_KEY`, `JWT_SECRET`, `REDIS_HOST`, etc.
+3. Build: `mvn clean package -DskipTests`
+4. Start each JAR (user, book, borrow, notification, api-gateway).
 
 ## Demo Flow (via Gateway)
 
@@ -190,7 +189,7 @@ In [Google Cloud Console](https://console.cloud.google.com/) → Credentials →
 
 `GET /api/books` (alias `/api/books/search`) accepts `title`, `author`, `isbn`, `categoryId`, `language`, plus Spring `page` / `size` / `sort` (default size 10, sort `title` ASC).
 
-- **title / author:** case-insensitive contains (`LIKE %…%`)
+- **title / author:** case-insensitive contains (MongoDB regex)
 - **isbn:** exact match
 - **language:** exact match, ignore case
 
@@ -204,7 +203,7 @@ Borrow-service owns the happy-path transitions via the internal API below (`AVAI
 
 ### Hard delete
 
-`DELETE /api/copies/{copyId}` **permanently removes** the copy row. Delete is rejected if status is `BORROWED` (return the copy first). There is no soft-delete.
+`DELETE /api/copies/{copyId}` **permanently removes** the copy document. Delete is rejected if status is `BORROWED` (return the copy first). There is no soft-delete.
 
 ### Scan and QR labels
 
@@ -238,12 +237,13 @@ Used by **borrow-service** with shared `X-API-Key` (not intended for browser cli
 
 ## Environment Variables
 
-See [.env.example](.env.example). Important keys: `JWT_SECRET`, `SLMS_API_KEY`, `GOOGLE_CLIENT_ID`, `LIBRARIAN_EMAIL`, `RATE_LIMIT_REPLENISH`, `RATE_LIMIT_BURST`.
+See [.env.example](.env.example). Important keys: `JWT_SECRET`, `SLMS_API_KEY`, `GOOGLE_CLIENT_ID`, `LIBRARIAN_EMAIL`, `MONGODB_URI` (per service; Compose sets it), `RATE_LIMIT_REPLENISH`, `RATE_LIMIT_BURST`.
 
 ## Documentation
 
 | Doc | Contents |
 |-----|----------|
+| [docs/DATA.md](docs/DATA.md) | MongoDB databases, collections, Long IDs, Redis role |
 | [docs/MEMBER_1.md](docs/MEMBER_1.md) | Auth, users, shelves, API gateway |
 | [docs/MEMBER_2.md](docs/MEMBER_2.md) | Books, categories, copies, QR |
 | [docs/MEMBER_3.md](docs/MEMBER_3.md) | Borrow, return, reservations, notifications |
@@ -254,7 +254,8 @@ Service READMEs: [user-service](user-service/README.md), [borrow-service](borrow
 
 ## Notes
 
-- Each microservice owns its own MySQL database schema.
+- Each microservice owns its own MongoDB database (document store). See [docs/DATA.md](docs/DATA.md).
+- Redis is for gateway rate limiting only — not the application database.
 - QR codes identify **physical copies** (`BookCopy`), not catalog titles.
 - Borrow/reservation events are published to RabbitMQ and consumed by the notification service.
 - Prefer calling APIs through the gateway (`:8080`); direct service ports require `X-API-Key`.

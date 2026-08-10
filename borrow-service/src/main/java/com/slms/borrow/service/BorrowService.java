@@ -21,9 +21,7 @@ import com.slms.common.exception.ResourceNotFoundException;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
-import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
@@ -57,8 +55,6 @@ public class BorrowService {
         this.eventPublisher = eventPublisher;
         this.loanDays = loanDays;
     }
-
-    @Transactional
     public BorrowResponse borrow(BorrowRequest request, String idempotencyKey) {
         if (idempotencyKey != null && !idempotencyKey.isBlank()) {
             Optional<BorrowRecord> existing = borrowRecordRepository.findByIdempotencyKey(idempotencyKey);
@@ -104,8 +100,6 @@ public class BorrowService {
 
         return toResponse(saved);
     }
-
-    @Transactional
     public BorrowResponse returnBook(ReturnRequest request) {
         BorrowRecord record = borrowRecordRepository.findFirstByCopyIdAndStatus(request.copyId(), BorrowStatus.ACTIVE)
                 .orElseThrow(() -> new ResourceNotFoundException("Active borrow record not found for copy"));
@@ -141,45 +135,29 @@ public class BorrowService {
 
         return toResponse(saved);
     }
-
-    @Transactional(readOnly = true)
     public Page<BorrowResponse> history(Long userId, Pageable pageable) {
         return borrowRecordRepository.findByUserId(userId, pageable).map(this::toResponse);
     }
 
-    @Transactional(readOnly = true)
     public Page<BorrowResponse> records(
             Long userId,
             BorrowStatus status,
             Instant from,
             Instant to,
             Pageable pageable) {
-        Specification<BorrowRecord> specification = Specification.allOf(
-                userId == null ? null : (root, query, builder) -> builder.equal(root.get("userId"), userId),
-                status == null ? null : (root, query, builder) -> builder.equal(root.get("status"), status),
-                from == null ? null : (root, query, builder) -> builder.greaterThanOrEqualTo(root.get("borrowedAt"), from),
-                to == null ? null : (root, query, builder) -> builder.lessThanOrEqualTo(root.get("borrowedAt"), to)
-        );
-        return borrowRecordRepository.findAll(specification, pageable).map(this::toResponse);
+        return borrowRecordRepository.findFiltered(userId, status, from, to, pageable).map(this::toResponse);
     }
 
-    @Transactional(readOnly = true)
     public List<UserBorrowStatsResponse> userStats() {
         return borrowRecordRepository.summarizeByUser(Instant.now());
     }
-
-    @Transactional(readOnly = true)
     public BorrowResponse getById(Long id) {
         return toResponse(findRecord(id));
     }
-
-    @Transactional(readOnly = true)
     public List<BorrowResponse> current(Long userId) {
         return borrowRecordRepository.findByUserIdAndStatus(userId, BorrowStatus.ACTIVE)
                 .stream().map(this::toResponse).toList();
     }
-
-    @Transactional(readOnly = true)
     public List<BorrowResponse> overdue() {
         return borrowRecordRepository.findByStatusAndDueDateBefore(BorrowStatus.ACTIVE, Instant.now())
                 .stream().map(this::toResponse).toList();

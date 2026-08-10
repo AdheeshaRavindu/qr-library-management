@@ -7,7 +7,6 @@ import com.slms.user.dto.ShelfResponse;
 import com.slms.user.entity.Shelf;
 import com.slms.user.repository.ShelfRepository;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
@@ -19,18 +18,12 @@ public class ShelfService {
     public ShelfService(ShelfRepository shelfRepository) {
         this.shelfRepository = shelfRepository;
     }
-
-    @Transactional(readOnly = true)
     public List<ShelfResponse> getAll() {
         return shelfRepository.findAll().stream().map(this::toResponse).toList();
     }
-
-    @Transactional(readOnly = true)
     public ShelfResponse getById(Long id) {
         return toResponse(findShelf(id));
     }
-
-    @Transactional
     public ShelfResponse create(ShelfRequest request) {
         if (shelfRepository.findByCode(request.code()).isPresent()) {
             throw new BusinessException("Shelf code already exists");
@@ -39,8 +32,6 @@ public class ShelfService {
         applyRequest(shelf, request);
         return toResponse(shelfRepository.save(shelf));
     }
-
-    @Transactional
     public ShelfResponse update(Long id, ShelfRequest request) {
         Shelf shelf = findShelf(id);
         shelfRepository.findByCode(request.code())
@@ -51,8 +42,6 @@ public class ShelfService {
         applyRequest(shelf, request);
         return toResponse(shelfRepository.save(shelf));
     }
-
-    @Transactional
     public void delete(Long id) {
         if (!shelfRepository.existsById(id)) {
             throw new ResourceNotFoundException("Shelf not found: " + id);

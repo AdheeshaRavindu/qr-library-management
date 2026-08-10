@@ -5,12 +5,20 @@
 | Item | Value |
 |------|--------|
 | Port | `8082` |
-| Database | `books_db` |
+| Database | `books_db` (MongoDB) |
 | Swagger | http://localhost:8082/swagger-ui.html — see [SWAGGER.md](SWAGGER.md) |
 
 Prefer gateway: `http://localhost:8080` with `Authorization: Bearer <JWT>`.
 
 Copy statuses: `AVAILABLE` | `BORROWED` | `RESERVED` | `LOST`.
+
+## Persistence
+
+- Store: **MongoDB** database `books_db` (Spring Data MongoDB)
+- Collections: `categories`, `book_titles`, `book_copies` (+ `counters` for Long IDs)
+- Titles store `categoryId` as a Long field; copies store `titleId` / `shelfId` as Long fields (no SQL FKs)
+- Env: `MONGODB_URI` (Compose: `mongodb://mongo:27017/books_db`)
+- Details: [DATA.md](DATA.md)
 
 ---
 
@@ -112,4 +120,4 @@ Used by borrow-service with `X-API-Key`.
 
 ## See also
 
-- [MEMBER_1.md](MEMBER_1.md) (shelves needed before copies) · [MEMBER_3.md](MEMBER_3.md) · [SWAGGER.md](SWAGGER.md)
+- [MEMBER_1.md](MEMBER_1.md) (shelves needed before copies) · [MEMBER_3.md](MEMBER_3.md) · [SWAGGER.md](SWAGGER.md) · [DATA.md](DATA.md)

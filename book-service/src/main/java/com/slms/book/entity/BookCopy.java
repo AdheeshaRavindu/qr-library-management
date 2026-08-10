@@ -1,53 +1,41 @@
 package com.slms.book.entity;
 
 import com.slms.common.enums.BookCopyStatus;
-import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
+import org.springframework.data.annotation.CreatedDate;
+import org.springframework.data.annotation.Id;
+import org.springframework.data.annotation.LastModifiedDate;
+import org.springframework.data.mongodb.core.index.Indexed;
+import org.springframework.data.mongodb.core.mapping.Document;
 
 import java.time.Instant;
 
-@Entity
-@Table(name = "book_copies")
+@Document(collection = "book_copies")
 @Getter
 @Setter
 public class BookCopy {
 
     @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(nullable = false, unique = true)
+    @Indexed(unique = true)
     private String copyCode;
 
-    @Column(nullable = false, unique = true)
+    @Indexed(unique = true)
     private String qrToken;
 
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "title_id", nullable = false)
-    private BookTitle title;
+    private Long titleId;
 
     private Long shelfId;
 
     private String shelfCode;
 
-    @Enumerated(EnumType.STRING)
-    @Column(nullable = false)
     private BookCopyStatus status = BookCopyStatus.AVAILABLE;
 
-    @Column(nullable = false, updatable = false)
+    @CreatedDate
     private Instant createdAt;
 
+    @LastModifiedDate
     private Instant updatedAt;
-
-    @PrePersist
-    void onCreate() {
-        createdAt = Instant.now();
-        updatedAt = createdAt;
-    }
-
-    @PreUpdate
-    void onUpdate() {
-        updatedAt = Instant.now();
-    }
 }

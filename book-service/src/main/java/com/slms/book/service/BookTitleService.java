@@ -13,12 +13,18 @@ import org.springframework.core.io.Resource;
 import org.springframework.core.io.UrlResource;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.mongodb.core.MongoTemplate;
+import org.springframework.data.mongodb.core.query.Criteria;
+import org.springframework.data.mongodb.core.query.Query;
+import org.springframework.data.support.PageableExecutionUtils;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.regex.Pattern;
 
 @Service
 public class BookTitleService {
@@ -27,19 +33,21 @@ public class BookTitleService {
     private final BookCopyRepository bookCopyRepository;
     private final CategoryService categoryService;
     private final CoverImageStorage coverImageStorage;
+    private final MongoTemplate mongoTemplate;
 
     public BookTitleService(
             BookTitleRepository bookTitleRepository,
             BookCopyRepository bookCopyRepository,
             CategoryService categoryService,
-            CoverImageStorage coverImageStorage) {
+            CoverImageStorage coverImageStorage,
+            MongoTemplate mongoTemplate) {
         this.bookTitleRepository = bookTitleRepository;
         this.bookCopyRepository = bookCopyRepository;
         this.categoryService = categoryService;
         this.coverImageStorage = coverImageStorage;
+        this.mongoTemplate = mongoTemplate;
     }
 
-    @Transactional(readOnly = true)
     public Page<BookTitleResponse> search(
             String title,
             String author,
@@ -47,16 +55,37 @@ public class BookTitleService {
             Long categoryId,
             String language,
             Pageable pageable) {
-        return bookTitleRepository.search(title, author, isbn, categoryId, language, pageable)
-                .map(this::toResponse);
+        List<Criteria> criteria = new ArrayList<>();
+        if (title != null && !title.isBlank()) {
+            criteria.add(Criteria.where("title").regex(".*" + Pattern.quote(title) + ".*", "i"));
+        }
+        if (author != null && !author.isBlank()) {
+            criteria.add(Criteria.where("author").regex(".*" + Pattern.quote(author) + ".*", "i"));
+        }
+        if (isbn != null && !isbn.isBlank()) {
+            criteria.add(Criteria.where("isbn").is(isbn));
+        }
+        if (categoryId != null) {
+            criteria.add(Criteria.where("categoryId").is(categoryId));
+        }
+        if (language != null && !language.isBlank()) {
+            criteria.add(Criteria.where("language").regex("^" + Pattern.quote(language) + "$", "i"));
+        }
+
+        Query query = new Query();
+        if (!criteria.isEmpty()) {
+            query.addCriteria(new Criteria().andOperator(criteria.toArray(Criteria[]::new)));
+        }
+        long total = mongoTemplate.count(query, BookTitle.class);
+        query.with(pageable);
+        List<BookTitle> titles = mongoTemplate.find(query, BookTitle.class);
+        return PageableExecutionUtils.getPage(titles, pageable, () -> total).map(this::toResponse);
     }
 
-    @Transactional(readOnly = true)
     public BookTitleResponse getById(Long id) {
         return toResponse(findTitle(id));
     }
 
-    @Transactional
     public BookTitleResponse create(BookTitleRequest request) {
         if (bookTitleRepository.existsByIsbn(request.isbn())) {
             throw new BusinessException("A book with this ISBN already exists");
@@ -66,7 +95,6 @@ public class BookTitleService {
         return toResponse(bookTitleRepository.save(title));
     }
 
-    @Transactional
     public BookTitleResponse update(Long id, BookTitleRequest request) {
         BookTitle title = findTitle(id);
         if (!title.getIsbn().equals(request.isbn()) && bookTitleRepository.existsByIsbn(request.isbn())) {
@@ -76,7 +104,6 @@ public class BookTitleService {
         return toResponse(bookTitleRepository.save(title));
     }
 
-    @Transactional
     public BookTitleResponse uploadCover(Long id, MultipartFile cover) {
         BookTitle title = findTitle(id);
         String previous = title.getCoverImagePath();
@@ -87,7 +114,6 @@ public class BookTitleService {
         return response;
     }
 
-    @Transactional(readOnly = true)
     public CoverFile getCover(Long id) {
         BookTitle title = findTitle(id);
         if (title.getCoverImagePath() == null || title.getCoverImagePath().isBlank()) {
@@ -106,7 +132,6 @@ public class BookTitleService {
         }
     }
 
-    @Transactional
     public void delete(Long id) {
         BookTitle title = bookTitleRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Book title not found: " + id));
@@ -133,10 +158,10 @@ public class BookTitleService {
         title.setLanguage(request.language());
         title.setDescription(request.description());
         if (request.categoryId() != null) {
-            Category category = categoryService.findCategory(request.categoryId());
-            title.setCategory(category);
+            categoryService.findCategory(request.categoryId());
+            title.setCategoryId(request.categoryId());
         } else {
-            title.setCategory(null);
+            title.setCategoryId(null);
         }
     }
 
@@ -144,6 +169,10 @@ public class BookTitleService {
         long totalCopies = bookCopyRepository.findByTitleId(title.getId()).size();
         long availableCopies = bookCopyRepository.countByTitleIdAndStatus(title.getId(), BookCopyStatus.AVAILABLE);
         boolean hasCover = title.getCoverImagePath() != null && !title.getCoverImagePath().isBlank();
+        String categoryName = null;
+        if (title.getCategoryId() != null) {
+            categoryName = categoryService.findCategory(title.getCategoryId()).getName();
+        }
         return new BookTitleResponse(
                 title.getId(),
                 title.getIsbn(),
@@ -153,8 +182,8 @@ public class BookTitleService {
                 title.getEdition(),
                 title.getLanguage(),
                 title.getDescription(),
-                title.getCategory() != null ? title.getCategory().getId() : null,
-                title.getCategory() != null ? title.getCategory().getName() : null,
+                title.getCategoryId(),
+                categoryName,
                 availableCopies,
                 totalCopies,
                 hasCover,

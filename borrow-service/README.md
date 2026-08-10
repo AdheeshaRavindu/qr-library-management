@@ -5,12 +5,22 @@ SLMS microservice for circulation: borrow, return, reservations, overdue, and bo
 | Item | Value |
 |------|--------|
 | Port | `8083` |
-| Database | `borrow_db` (MySQL) |
+| Persistence | Spring Data MongoDB → `borrow_db` |
 | Swagger UI | http://localhost:8083/swagger-ui.html |
 | OpenAPI JSON | http://localhost:8083/v3/api-docs |
 | API key header | `X-API-Key` |
 
 Prefer calling through the API Gateway (`http://localhost:8080`) with `Authorization: Bearer <JWT>`. Direct calls to `:8083` require `X-API-Key` (Swagger **Authorize** uses the API key, not a JWT).
+
+## Environment
+
+| Variable | Purpose |
+|----------|---------|
+| `MONGODB_URI` | MongoDB connection (e.g. `mongodb://localhost:27017/borrow_db`; Compose sets `mongodb://mongo:27017/borrow_db`) |
+| `SLMS_API_KEY` | Shared API key |
+| `RABBITMQ_*` | Event publishing (host/port/user/password as in Compose / `.env`) |
+
+See [docs/DATA.md](../docs/DATA.md) for collections and Long ID sequences.
 
 ## Endpoints
 
