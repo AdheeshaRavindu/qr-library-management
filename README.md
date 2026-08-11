@@ -170,6 +170,10 @@ In [Google Cloud Console](https://console.cloud.google.com/) → Credentials →
 3. Build: `mvn clean package -DskipTests`
 4. Start each JAR (user, book, borrow, notification, api-gateway).
 
+## CI
+
+Pushes and pull requests to `main` run [`.github/workflows/ci.yml`](.github/workflows/ci.yml): backend Maven tests/package (Java 21) and frontend lint/build (Node 22). No deploy or image publish.
+
 ## Demo Flow (via Gateway)
 
 1. Librarian Google login (or student register → approve → login) → JWT  
@@ -222,6 +226,7 @@ Used by **borrow-service** with shared `X-API-Key` (not intended for browser cli
 ## Project Structure
 
 ```
+├── .github/workflows/
 ├── api-gateway/
 ├── book-service/
 ├── borrow-service/
