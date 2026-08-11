@@ -21,14 +21,18 @@ export function ReservationsPage() {
   })
   const books = useQuery({ queryKey: ['reservation-books'], queryFn: () => searchBooks({ page: 0, size: 100 }) })
   const shelves = useQuery({ queryKey: ['shelves'], queryFn: listShelves })
+  const bookIds = books.data?.content?.map((book) => book.id).join(',') ?? ''
   const copyLocations = useQuery({
-    queryKey: ['reservation-copy-locations', books.data?.content.map((book) => book.id).join(',')],
-    enabled: !!books.data?.content.length,
+    queryKey: ['reservation-copy-locations', bookIds],
+    enabled: !!books.data?.content?.length,
     queryFn: async () => {
       const entries = await Promise.all(
-        books.data!.content.map(async (book) => [book.id, await getCopies(book.id)] as const),
+        (books.data?.content ?? []).map(async (book) => {
+          const copies = await getCopies(book.id)
+          return [String(book.id), copies] as const
+        }),
       )
-      return new Map(entries)
+      return Object.fromEntries(entries)
     },
   })
 
@@ -40,13 +44,20 @@ export function ReservationsPage() {
     },
     onError: (err) => toast.push(getErrorMessage(err), 'error'),
   })
-  const bookById = new Map(books.data?.content.map((book) => [book.id, book]) ?? [])
-  const shelfById = new Map(shelves.data?.map((shelf) => [shelf.id, shelf.code]) ?? [])
+  const bookById = new Map((books.data?.content ?? []).map((book) => [book.id, book]))
+  const shelfById = new Map((shelves.data ?? []).map((shelf) => [shelf.id, shelf.code]))
 
   return (
     <div>
       <PageHeader title="My reservations" subtitle="Queue position and hold status." />
-      {!query.data?.length ? (
+      {query.isLoading ? (
+        <p className="text-sm text-ink/60">Loading reservations…</p>
+      ) : query.isError ? (
+        <EmptyState
+          title="Couldn’t load reservations"
+          hint={getErrorMessage(query.error, 'Check that the API is running, then try again.')}
+        />
+      ) : !query.data?.length ? (
         <EmptyState title="No reservations" hint="Reserve a title from the catalog when copies are out." />
       ) : (
         <div className="overflow-x-auto panel">
@@ -67,7 +78,7 @@ export function ReservationsPage() {
                     <p className="font-medium">{bookById.get(row.titleId)?.title ?? `#${row.titleId}`}</p>
                     <p className="text-xs text-ink/50">
                       {[...new Set(
-                        (copyLocations.data?.get(row.titleId) ?? [])
+                        (copyLocations.data?.[String(row.titleId)] ?? [])
                           .map((copy) => copy.shelfCode || shelfById.get(copy.shelfId ?? -1))
                           .filter(Boolean),
                       )].join(', ') || 'Shelf to be assigned'}
@@ -77,7 +88,9 @@ export function ReservationsPage() {
                   <td className="px-4 py-3">
                     <StatusBadge status={row.status} />
                   </td>
-                  <td className="px-4 py-3">{new Date(row.createdAt).toLocaleString()}</td>
+                  <td className="px-4 py-3">
+                    {row.createdAt ? new Date(row.createdAt).toLocaleString() : '—'}
+                  </td>
                   <td className="px-4 py-3 text-right">
                     {row.status === 'WAITING' || row.status === 'READY' ? (
                       <button
