@@ -71,6 +71,35 @@ After changing `GOOGLE_CLIENT_ID`, rebuild the frontend image:
 docker compose up --build frontend
 ```
 
+## CD / GHCR images
+
+After CI succeeds on `main` (or via manual **CD** workflow dispatch), images are published to GitHub Container Registry:
+
+`ghcr.io/adheesharavindu/qr-library-management/<service>:<tag>`
+
+| Service | Image |
+|---|---|
+| user-service | `ghcr.io/adheesharavindu/qr-library-management/user-service` |
+| book-service | `ghcr.io/adheesharavindu/qr-library-management/book-service` |
+| borrow-service | `ghcr.io/adheesharavindu/qr-library-management/borrow-service` |
+| notification-service | `ghcr.io/adheesharavindu/qr-library-management/notification-service` |
+| api-gateway | `ghcr.io/adheesharavindu/qr-library-management/api-gateway` |
+| frontend | `ghcr.io/adheesharavindu/qr-library-management/frontend` |
+
+Tags:
+
+- `latest` — tip of `main` / manual CD runs
+- `sha-<short-sha>` — pin to a specific commit
+
+Pull and run with the GHCR override (MongoDB, RabbitMQ, and Redis still use their public images from `docker-compose.yml`):
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.ghcr.yml pull
+docker compose -f docker-compose.yml -f docker-compose.ghcr.yml up -d
+```
+
+Push uses the workflow `GITHUB_TOKEN` (`packages: write`); no extra secrets are required to publish. First-time pulls may need each package set to **Public** in GitHub Packages, or `docker login ghcr.io`.
+
 ## OAuth 2.0 Authentication
 
 1. Frontend uses Google Identity Services (OAuth 2.0) to obtain a Google **ID token**.
@@ -172,7 +201,7 @@ In [Google Cloud Console](https://console.cloud.google.com/) → Credentials →
 
 ## CI
 
-Pushes and pull requests to `main` run [`.github/workflows/ci.yml`](.github/workflows/ci.yml): backend Maven tests/package (Java 21) and frontend lint/build (Node 22). No deploy or image publish.
+Pushes and pull requests to `main` run [`.github/workflows/ci.yml`](.github/workflows/ci.yml): backend Maven tests/package (Java 21) and frontend lint/build (Node 22). Image publishing happens afterwards in [`.github/workflows/cd.yml`](.github/workflows/cd.yml) — see [CD / GHCR images](#cd--ghcr-images).
 
 ## Demo Flow (via Gateway)
 
@@ -237,6 +266,7 @@ Used by **borrow-service** with shared `X-API-Key` (not intended for browser cli
 ├── docs/
 ├── docker/
 ├── docker-compose.yml
+├── docker-compose.ghcr.yml
 └── .env.example
 ```
 

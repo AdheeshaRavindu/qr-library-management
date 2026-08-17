@@ -1,0 +1,108 @@
+name: CD
+
+on:
+  workflow_run:
+    workflows: ["CI"]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  build-and-push:
+    name: Build and push ${{ matrix.service }}
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - service: user-service
+            context: .
+            file: docker/Dockerfile
+            build_args: SERVICE_MODULE=user-service
+          - service: book-service
+            context: .
+            file: docker/Dockerfile
+            build_args: SERVICE_MODULE=book-service
+          - service: borrow-service
+            context: .
+            file: docker/Dockerfile
+            build_args: SERVICE_MODULE=borrow-service
+          - service: notification-service
+            context: .
+            file: docker/Dockerfile
+            build_args: SERVICE_MODULE=notification-service
+          - service: api-gateway
+            context: .
+            file: docker/Dockerfile
+            build_args: SERVICE_MODULE=api-gateway
+          - service: frontend
+            context: ./frontend
+            file: frontend/Dockerfile
+            build_args: ""
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || github.sha }}
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Lowercase image owner
+        id: image
+        run: echo "owner=$(echo '${{ github.repository_owner }}' | tr '[:upper:]' '[:lower:]')" >> "$GITHUB_OUTPUT"
+
+      - name: Extract metadata
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ghcr.io/${{ steps.image.outputs.owner }}/qr-library-management/${{ matrix.service }}
+          tags: |
+            type=raw,value=latest
+            type=sha,prefix=sha-,format=short
+
+      - name: Prepare build args
+        id: build-args
+        env:
+          GOOGLE_CLIENT_ID: ${{ vars.GOOGLE_CLIENT_ID || secrets.GOOGLE_CLIENT_ID }}
+        run: |
+          if [ "${{ matrix.service }}" = "frontend" ]; then
+            CLIENT_ID="${GOOGLE_CLIENT_ID:-your-google-client-id.apps.googleusercontent.com}"
+            {
+              echo "args<<EOF"
+              echo "VITE_API_BASE_URL=http://localhost:8080"
+              echo "VITE_GOOGLE_CLIENT_ID=${CLIENT_ID}"
+              echo "EOF"
+            } >> "$GITHUB_OUTPUT"
+          else
+            {
+              echo "args<<EOF"
+              echo "${{ matrix.build_args }}"
+              echo "EOF"
+            } >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Build and push
+        uses: docker/build-push-action@v6
+        with:
+          context: ${{ matrix.context }}
+          file: ${{ matrix.file }}
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          build-args: ${{ steps.build-args.outputs.args }}
+          cache-from: type=gha,scope=${{ matrix.service }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.service }}
