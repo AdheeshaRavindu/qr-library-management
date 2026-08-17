@@ -1,21 +1,14 @@
 import { useQuery } from '@tanstack/react-query'
-import { useMemo, useState } from 'react'
+import { useState } from 'react'
 import { listReservations } from '../../api/borrow'
 import { getCopies, searchBooks } from '../../api/books'
-import { getErrorMessage } from '../../api/client'
 import { listShelves, listUsers } from '../../api/catalog'
 import { EmptyState } from '../../components/EmptyState'
 import { PageHeader } from '../../components/PageHeader'
 import { StatusBadge } from '../../components/StatusBadge'
-import type { BookCopy } from '../../types/api'
 
 const ACTIVE = new Set(['WAITING', 'READY'])
 const STATUSES = ['WAITING', 'READY', 'FULFILLED', 'CANCELLED', 'EXPIRED'] as const
-
-function dayKey(value?: string | null): string {
-  if (value == null) return ''
-  return String(value).slice(0, 10)
-}
 
 export function LibrarianReservationsPage() {
   const [showAll, setShowAll] = useState(false)
@@ -35,38 +28,22 @@ export function LibrarianReservationsPage() {
   })
   const users = useQuery({ queryKey: ['users'], queryFn: () => listUsers() })
   const shelves = useQuery({ queryKey: ['shelves'], queryFn: listShelves })
-  const bookIds = books.data?.content?.map((book) => book.id).join(',') ?? ''
   const copyLocations = useQuery({
-    queryKey: ['reservation-copy-locations', bookIds],
-    enabled: !!books.data?.content?.length,
-    queryFn: async (): Promise<Record<string, BookCopy[]>> => {
-      const entries = await Promise.all(
-        (books.data?.content ?? []).map(async (book) => {
-          const copies = await getCopies(book.id)
-          return [String(book.id), copies] as const
-        }),
-      )
-      return Object.fromEntries(entries)
-    },
+    queryKey: ['reservation-copy-locations', books.data?.content.map((book) => book.id).join(',')],
+    enabled: !!books.data?.content.length,
+    queryFn: async () => new Map(await Promise.all(
+      books.data!.content.map(async (book) => [book.id, await getCopies(book.id)] as const),
+    )),
   })
 
-  const bookById = useMemo(
-    () => new Map((books.data?.content ?? []).map((book) => [book.id, book])),
-    [books.data?.content],
-  )
-  const userById = useMemo(
-    () => new Map((users.data ?? []).map((user) => [user.id, user])),
-    [users.data],
-  )
-  const shelfById = useMemo(
-    () => new Map((shelves.data ?? []).map((shelf) => [shelf.id, shelf.code])),
-    [shelves.data],
-  )
+  const bookById = new Map(books.data?.content.map((book) => [book.id, book]) ?? [])
+  const userById = new Map(users.data?.map((user) => [user.id, user]) ?? [])
+  const shelfById = new Map(shelves.data?.map((shelf) => [shelf.id, shelf.code]) ?? [])
   const normalizedSearch = search.trim().toLowerCase()
   const rows = (query.data ?? []).filter((row) => {
     const book = bookById.get(row.titleId)
     const user = userById.get(row.userId)
-    const createdDate = dayKey(row.createdAt)
+    const createdDate = row.createdAt.slice(0, 10)
     const matchesSearch =
       !normalizedSearch ||
       [row.id, row.titleId, row.userId, book?.title, book?.author, user?.fullName, user?.email]
@@ -78,8 +55,8 @@ export function LibrarianReservationsPage() {
       (!titleId || row.titleId === Number(titleId)) &&
       (!userId || row.userId === Number(userId)) &&
       (!status || row.status === status) &&
-      (!from || (createdDate && createdDate >= from)) &&
-      (!to || (createdDate && createdDate <= to)) &&
+      (!from || createdDate >= from) &&
+      (!to || createdDate <= to) &&
       matchesSearch
     )
   })
@@ -112,11 +89,7 @@ export function LibrarianReservationsPage() {
           onChange={(event) => setStatus(event.target.value)}
         >
           <option value="">All statuses</option>
-          {STATUSES.map((value) => (
-            <option key={value} value={value}>
-              {value}
-            </option>
-          ))}
+          {STATUSES.map((value) => <option key={value}>{value}</option>)}
         </select>
         <select
           className="rounded-lg border border-forest/20 px-3 py-2 text-sm"
@@ -124,11 +97,7 @@ export function LibrarianReservationsPage() {
           onChange={(event) => setTitleId(event.target.value)}
         >
           <option value="">All titles</option>
-          {(books.data?.content ?? []).map((book) => (
-            <option key={book.id} value={book.id}>
-              {book.title}
-            </option>
-          ))}
+          {books.data?.content.map((book) => <option key={book.id} value={book.id}>{book.title}</option>)}
         </select>
         <select
           className="rounded-lg border border-forest/20 px-3 py-2 text-sm"
@@ -136,37 +105,14 @@ export function LibrarianReservationsPage() {
           onChange={(event) => setUserId(event.target.value)}
         >
           <option value="">All users</option>
-          {(users.data ?? []).map((user) => (
-            <option key={user.id} value={user.id}>
-              {user.fullName} · {user.email}
-            </option>
-          ))}
+          {users.data?.map((user) => <option key={user.id} value={user.id}>{user.fullName} · {user.email}</option>)}
         </select>
         <div className="flex gap-2">
-          <input
-            aria-label="Created from"
-            type="date"
-            className="min-w-0 flex-1 rounded-lg border border-forest/20 px-3 py-2 text-sm"
-            value={from}
-            onChange={(event) => setFrom(event.target.value)}
-          />
-          <input
-            aria-label="Created to"
-            type="date"
-            className="min-w-0 flex-1 rounded-lg border border-forest/20 px-3 py-2 text-sm"
-            value={to}
-            onChange={(event) => setTo(event.target.value)}
-          />
+          <input aria-label="Created from" type="date" className="min-w-0 flex-1 rounded-lg border border-forest/20 px-3 py-2 text-sm" value={from} onChange={(event) => setFrom(event.target.value)} />
+          <input aria-label="Created to" type="date" className="min-w-0 flex-1 rounded-lg border border-forest/20 px-3 py-2 text-sm" value={to} onChange={(event) => setTo(event.target.value)} />
         </div>
       </div>
-      {query.isLoading ? (
-        <p className="text-sm text-ink/60">Loading reservations…</p>
-      ) : query.isError ? (
-        <EmptyState
-          title="Couldn’t load reservations"
-          hint={getErrorMessage(query.error, 'Check that the API and database are running, then try again.')}
-        />
-      ) : !rows.length ? (
+      {!rows.length ? (
         <EmptyState
           title={showAll ? 'No reservations' : 'No active holds'}
           hint={showAll ? undefined : 'Toggle “Show all” to see fulfilled or cancelled history.'}
@@ -193,13 +139,11 @@ export function LibrarianReservationsPage() {
                     <p className="text-xs text-ink/50">
                       {bookById.get(row.titleId)?.author}
                       {' · '}
-                      {[
-                        ...new Set(
-                          (copyLocations.data?.[String(row.titleId)] ?? [])
-                            .map((copy) => copy.shelfCode || shelfById.get(copy.shelfId ?? -1))
-                            .filter(Boolean),
-                        ),
-                      ].join(', ') || 'Shelf unassigned'}
+                      {[...new Set(
+                        (copyLocations.data?.get(row.titleId) ?? [])
+                          .map((copy) => copy.shelfCode || shelfById.get(copy.shelfId ?? -1))
+                          .filter(Boolean),
+                      )].join(', ') || 'Shelf unassigned'}
                     </p>
                   </td>
                   <td className="px-4 py-3">
@@ -210,9 +154,7 @@ export function LibrarianReservationsPage() {
                   <td className="px-4 py-3">
                     <StatusBadge status={row.status} />
                   </td>
-                  <td className="px-4 py-3">
-                    {row.createdAt ? new Date(row.createdAt).toLocaleString() : '—'}
-                  </td>
+                  <td className="px-4 py-3">{new Date(row.createdAt).toLocaleString()}</td>
                 </tr>
               ))}
             </tbody>

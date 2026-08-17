@@ -68,11 +68,6 @@ export function CategoriesPage() {
 
       {query.isLoading ? (
         <p className="text-sm text-ink/60">Loading categories…</p>
-      ) : query.isError ? (
-        <EmptyState
-          title="Couldn’t load categories"
-          hint={getErrorMessage(query.error, 'Check that the API and database are running, then try again.')}
-        />
       ) : !query.data?.length ? (
         <EmptyState
           title="No categories"
