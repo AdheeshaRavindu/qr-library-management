@@ -16,6 +16,9 @@ jobs:
     name: Build and push ${{ matrix.service }}
     if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
     strategy:
       fail-fast: false
       matrix:
@@ -106,3 +109,8 @@ jobs:
           build-args: ${{ steps.build-args.outputs.args }}
           cache-from: type=gha,scope=${{ matrix.service }}
           cache-to: type=gha,mode=max,scope=${{ matrix.service }}
+          # Default provenance/SBOM attestations turn the first GHCR publish into a
+          # manifest-list push. GHCR can race the new package ACL and return
+          # "failed to fetch oauth token: denied: denied".
+          provenance: false
+          sbom: false
