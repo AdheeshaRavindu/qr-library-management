@@ -30,7 +30,8 @@ public class ApiKeyAuthFilter extends OncePerRequestFilter {
             "/v3/api-docs",
             "/swagger-ui",
             "/swagger-ui.html",
-            "/webjars"
+            "/webjars",
+            "/favicon.ico"
     );
 
     private final ApiKeyProperties apiKeyProperties;

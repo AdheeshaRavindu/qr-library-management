@@ -1,11 +1,50 @@
 services:
-  mongo:
+  user-mongo:
     image: mongo:7
-    container_name: slms-mongo
+    container_name: slms-user-mongo
     ports:
       - "27017:27017"
     volumes:
-      - mongo_data:/data/db
+      - user_mongo_data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping')"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  book-mongo:
+    image: mongo:7
+    container_name: slms-book-mongo
+    ports:
+      - "27018:27017"
+    volumes:
+      - book_mongo_data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping')"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  borrow-mongo:
+    image: mongo:7
+    container_name: slms-borrow-mongo
+    ports:
+      - "27019:27017"
+    volumes:
+      - borrow_mongo_data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping')"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  notification-mongo:
+    image: mongo:7
+    container_name: slms-notification-mongo
+    ports:
+      - "27020:27017"
+    volumes:
+      - notification_mongo_data:/data/db
     healthcheck:
       test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping')"]
       interval: 10s
@@ -45,7 +84,7 @@ services:
         SERVICE_MODULE: user-service
     container_name: slms-user-service
     environment:
-      MONGODB_URI: mongodb://mongo:27017/users_db
+      MONGODB_URI: mongodb://user-mongo:27017/users_db
       JWT_SECRET: ${JWT_SECRET:-change-me-to-a-secure-secret-at-least-32-chars}
       JWT_EXPIRATION_MS: 86400000
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-your-google-client-id.apps.googleusercontent.com}
@@ -55,7 +94,7 @@ services:
     volumes:
       - user_uploads:/data/uploads
     depends_on:
-      mongo:
+      user-mongo:
         condition: service_healthy
     ports:
       - "8081:8081"
@@ -68,14 +107,14 @@ services:
         SERVICE_MODULE: book-service
     container_name: slms-book-service
     environment:
-      MONGODB_URI: mongodb://mongo:27017/books_db
+      MONGODB_URI: mongodb://book-mongo:27017/books_db
       JWT_SECRET: ${JWT_SECRET:-change-me-to-a-secure-secret-at-least-32-chars}
       SLMS_API_KEY: ${SLMS_API_KEY:-change-me-slms-api-key}
       UPLOADS_DIR: /data/uploads
     volumes:
       - book_uploads:/data/uploads
     depends_on:
-      mongo:
+      book-mongo:
         condition: service_healthy
     ports:
       - "8082:8082"
@@ -88,7 +127,7 @@ services:
         SERVICE_MODULE: borrow-service
     container_name: slms-borrow-service
     environment:
-      MONGODB_URI: mongodb://mongo:27017/borrow_db
+      MONGODB_URI: mongodb://borrow-mongo:27017/borrow_db
       JWT_SECRET: ${JWT_SECRET:-change-me-to-a-secure-secret-at-least-32-chars}
       RABBITMQ_HOST: rabbitmq
       RABBITMQ_PORT: 5672
@@ -96,7 +135,7 @@ services:
       BOOK_SERVICE_URL: http://book-service:8082
       SLMS_API_KEY: ${SLMS_API_KEY:-change-me-slms-api-key}
     depends_on:
-      mongo:
+      borrow-mongo:
         condition: service_healthy
       rabbitmq:
         condition: service_healthy
@@ -115,14 +154,14 @@ services:
         SERVICE_MODULE: notification-service
     container_name: slms-notification-service
     environment:
-      MONGODB_URI: mongodb://mongo:27017/notification_db
+      MONGODB_URI: mongodb://notification-mongo:27017/notification_db
       JWT_SECRET: ${JWT_SECRET:-change-me-to-a-secure-secret-at-least-32-chars}
       RABBITMQ_HOST: rabbitmq
       RABBITMQ_PORT: 5672
       USER_SERVICE_URL: http://user-service:8081
       SLMS_API_KEY: ${SLMS_API_KEY:-change-me-slms-api-key}
     depends_on:
-      mongo:
+      notification-mongo:
         condition: service_healthy
       rabbitmq:
         condition: service_healthy
@@ -174,6 +213,9 @@ services:
       - api-gateway
 
 volumes:
-  mongo_data:
+  user_mongo_data:
+  book_mongo_data:
+  borrow_mongo_data:
+  notification_mongo_data:
   user_uploads:
   book_uploads:

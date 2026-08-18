@@ -15,7 +15,7 @@ Prefer all client calls via the gateway: `http://localhost:8080` with `Authoriza
 
 - Store: **MongoDB** database `users_db` (Spring Data MongoDB)
 - Collections: `users`, `shelves` (+ `counters` for Long IDs)
-- Env: `MONGODB_URI` (Compose: `mongodb://mongo:27017/users_db`)
+- Env: `MONGODB_URI` (Compose: `mongodb://user-mongo:27017/users_db`; host `localhost:27017`)
 - Details: [DATA.md](DATA.md)
 
 ---

@@ -6,7 +6,7 @@ spring:
     name: notification-service
   data:
     mongodb:
-      uri: ${MONGODB_URI:mongodb://localhost:27017/notification_db}
+      uri: ${MONGODB_URI:mongodb://localhost:27020/notification_db}
   rabbitmq:
     host: ${RABBITMQ_HOST:localhost}
     port: ${RABBITMQ_PORT:5672}
@@ -24,6 +24,9 @@ springdoc:
     path: /v3/api-docs
   swagger-ui:
     path: /swagger-ui.html
+    url: /v3/api-docs
+    disable-swagger-default-url: true
+    query-config-enabled: true
 
 management:
   endpoints:

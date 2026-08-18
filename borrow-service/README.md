@@ -16,7 +16,7 @@ Prefer calling through the API Gateway (`http://localhost:8080`) with `Authoriza
 
 | Variable | Purpose |
 |----------|---------|
-| `MONGODB_URI` | MongoDB connection (e.g. `mongodb://localhost:27017/borrow_db`; Compose sets `mongodb://mongo:27017/borrow_db`) |
+| `MONGODB_URI` | MongoDB connection (e.g. `mongodb://localhost:27019/borrow_db`; Compose sets `mongodb://borrow-mongo:27017/borrow_db`) |
 | `SLMS_API_KEY` | Shared API key |
 | `RABBITMQ_*` | Event publishing (host/port/user/password as in Compose / `.env`) |
 

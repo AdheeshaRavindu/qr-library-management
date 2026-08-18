@@ -16,10 +16,10 @@ Browser (http://localhost:5173)
         v
 API Gateway :8080  -- CORS (localhost:5173) -- Rate limit (Redis) -- inject X-API-Key
         |
-        +-- user-service :8081      → MongoDB users_db
-        +-- book-service :8082      → MongoDB books_db
-        +-- borrow-service :8083    → MongoDB borrow_db  --WebClient+API key--> user/book
-        +-- notification-service :8084 → MongoDB notification_db  <-- RabbitMQ events
+        +-- user-service :8081      → user-mongo :27017 (users_db)
+        +-- book-service :8082      → book-mongo :27018 (books_db)
+        +-- borrow-service :8083    → borrow-mongo :27019 (borrow_db)  --WebClient+API key--> user/book
+        +-- notification-service :8084 → notification-mongo :27020 (notification_db)  <-- RabbitMQ events
 ```
 
 | Service | Port | Responsibility |
@@ -30,7 +30,10 @@ API Gateway :8080  -- CORS (localhost:5173) -- Rate limit (Redis) -- inject X-AP
 | Borrow Service | 8083 | Borrow, return, reservations, overdue, circulation records |
 | Notification Service | 8084 | Event-driven in-app notifications |
 | Redis | 6379 | Gateway rate-limit counters |
-| MongoDB | 27017 | Four databases (`users_db`, `books_db`, `borrow_db`, `notification_db`) |
+| user-mongo | 27017 | MongoDB instance for `users_db` |
+| book-mongo | 27018 | MongoDB instance for `books_db` |
+| borrow-mongo | 27019 | MongoDB instance for `borrow_db` |
+| notification-mongo | 27020 | MongoDB instance for `notification_db` |
 | RabbitMQ | 25672→5672 / 15672 | Borrow/return/reservation events (host AMQP: 25672) |
 | React Frontend | 5173 | Student + librarian UI (Horizon Library) |
 
@@ -91,7 +94,7 @@ Tags:
 - `latest` — tip of `main` / manual CD runs
 - `sha-<short-sha>` — pin to a specific commit
 
-Pull and run with the GHCR override (MongoDB, RabbitMQ, and Redis still use their public images from `docker-compose.yml`):
+Pull and run with the GHCR override (the four MongoDB instances, RabbitMQ, and Redis still use their public images from `docker-compose.yml`):
 
 ```bash
 docker compose -f docker-compose.yml -f docker-compose.ghcr.yml pull
@@ -194,7 +197,7 @@ In [Google Cloud Console](https://console.cloud.google.com/) → Credentials →
 
 ## Local Development (without Docker)
 
-1. Start MongoDB, RabbitMQ, and Redis locally.
+1. Start the four MongoDB instances (or `docker compose up` for the `*-mongo` containers), RabbitMQ, and Redis locally.
 2. Export `MONGODB_URI`, `SLMS_API_KEY`, `JWT_SECRET`, `REDIS_HOST`, etc.
 3. Build: `mvn clean package -DskipTests`
 4. Start each JAR (user, book, borrow, notification, api-gateway).
@@ -283,9 +286,12 @@ See [.env.example](.env.example). Important keys: `JWT_SECRET`, `SLMS_API_KEY`, 
 
 Service READMEs: [user-service](user-service/README.md), [borrow-service](borrow-service/README.md), [notification-service](notification-service/README.md).
 
+
+test
+
 ## Notes
 
-- Each microservice owns its own MongoDB database (document store). See [docs/DATA.md](docs/DATA.md).
+- Each microservice owns its own MongoDB instance and database (document store). See [docs/DATA.md](docs/DATA.md).
 - Redis is for gateway rate limiting only — not the application database.
 - QR codes identify **physical copies** (`BookCopy`), not catalog titles.
 - Borrow/reservation events are published to RabbitMQ and consumed by the notification service.

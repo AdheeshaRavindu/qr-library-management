@@ -4,18 +4,25 @@ SLMS uses **MongoDB only** for application data (no MySQL / JPA). Redis is used 
 
 ## Topology
 
-- Compose service: `mongo` (`mongo:7`)
-- Host port: **27017**
-- Pattern: **one MongoDB server, database-per-service**
+- Pattern: **one MongoDB instance per service** (`mongo:7` Compose containers)
+- Each instance stores that service’s database only
+- Internal container port is always **27017**; host ports differ so local JARs can connect
 
-| Service | Database | `MONGODB_URI` (Compose) |
-|---------|----------|-------------------------|
-| user-service | `users_db` | `mongodb://mongo:27017/users_db` |
-| book-service | `books_db` | `mongodb://mongo:27017/books_db` |
-| borrow-service | `borrow_db` | `mongodb://mongo:27017/borrow_db` |
-| notification-service | `notification_db` | `mongodb://mongo:27017/notification_db` |
+| Service | Compose mongo | Host port | Database | `MONGODB_URI` (Compose) |
+|---------|---------------|-----------|----------|-------------------------|
+| user-service | `user-mongo` | 27017 | `users_db` | `mongodb://user-mongo:27017/users_db` |
+| book-service | `book-mongo` | 27018 | `books_db` | `mongodb://book-mongo:27017/books_db` |
+| borrow-service | `borrow-mongo` | 27019 | `borrow_db` | `mongodb://borrow-mongo:27017/borrow_db` |
+| notification-service | `notification-mongo` | 27020 | `notification_db` | `mongodb://notification-mongo:27017/notification_db` |
 
-Local JARs default to `mongodb://localhost:27017/<db>` via each service’s `application.yml`.
+Local JAR defaults (via each service’s `application.yml`):
+
+| Service | Default `MONGODB_URI` |
+|---------|----------------------|
+| user-service | `mongodb://localhost:27017/users_db` |
+| book-service | `mongodb://localhost:27018/books_db` |
+| borrow-service | `mongodb://localhost:27019/borrow_db` |
+| notification-service | `mongodb://localhost:27020/notification_db` |
 
 Optional cloud: point `MONGODB_URI` at a MongoDB Atlas connection string (same DB names); keep apps/RabbitMQ/Redis elsewhere.
 
@@ -41,7 +48,7 @@ Each database has a `counters` collection. On insert, [`MongoSequenceService`](.
 | Use | Store |
 |-----|--------|
 | Gateway `RequestRateLimiter` | Redis `:6379` |
-| Users, books, borrows, notifications | MongoDB |
+| Users, books, borrows, notifications | Dedicated MongoDB instance per service |
 
 ## Related docs
 

@@ -108,7 +108,7 @@ Mutating `/api/users/**` and `/api/shelves/**` requests that include gateway hea
 | `JWT_EXPIRATION_MS` | Token lifetime (default 86400000) |
 | `GOOGLE_CLIENT_ID` | Google OAuth Web Client ID |
 | `LIBRARIAN_EMAIL` | Email that receives `LIBRARIAN` on first Google login |
-| `MONGODB_URI` | MongoDB connection (e.g. `mongodb://localhost:27017/users_db`) |
+| `MONGODB_URI` | MongoDB connection (e.g. `mongodb://localhost:27017/users_db`; Compose sets `mongodb://user-mongo:27017/users_db`) |
 | `UPLOADS_DIR` | Payment slip storage directory |
 
 Collections and Long ID sequences: [docs/DATA.md](../docs/DATA.md).

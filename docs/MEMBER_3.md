@@ -19,7 +19,7 @@ Events: borrow-service publishes to RabbitMQ; notification-service consumes and 
 | borrow-service | `borrow_db` | `borrow_records`, `reservations`, `counters` |
 | notification-service | `notification_db` | `notifications`, `counters` |
 
-- Spring Data MongoDB; env `MONGODB_URI` per service (Compose sets `mongodb://mongo:27017/<db>`)
+- Spring Data MongoDB; env `MONGODB_URI` per service (Compose: `mongodb://borrow-mongo:27017/borrow_db`, `mongodb://notification-mongo:27017/notification_db`; host ports 27019 / 27020)
 - Notification documents are written from RabbitMQ consumers (not created by a public POST)
 - Details: [DATA.md](DATA.md)
 

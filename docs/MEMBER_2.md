@@ -17,7 +17,7 @@ Copy statuses: `AVAILABLE` | `BORROWED` | `RESERVED` | `LOST`.
 - Store: **MongoDB** database `books_db` (Spring Data MongoDB)
 - Collections: `categories`, `book_titles`, `book_copies` (+ `counters` for Long IDs)
 - Titles store `categoryId` as a Long field; copies store `titleId` / `shelfId` as Long fields (no SQL FKs)
-- Env: `MONGODB_URI` (Compose: `mongodb://mongo:27017/books_db`)
+- Env: `MONGODB_URI` (Compose: `mongodb://book-mongo:27017/books_db`; host `localhost:27018`)
 - Details: [DATA.md](DATA.md)
 
 ---
